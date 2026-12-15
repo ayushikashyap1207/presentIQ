@@ -1,8 +1,7 @@
-import os
 import json
-from typing import Dict, Any
 from schemas.metrics import MetricsBase
 from schemas.feedback import FeedbackBase
+from services.llm import LLMUnavailable, get_llm_client
 from utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -28,33 +27,21 @@ You must output a raw JSON object with the following fields:
 
 class CoachingAgent:
     def __init__(self):
-        self.api_key = os.getenv("OPENAI_API_KEY")
-        self.client = None
-        if self.api_key:
-            try:
-                from openai import OpenAI
-                self.client = OpenAI(api_key=self.api_key)
-                logger.info("OpenAI SDK client initialized.")
-            except Exception as e:
-                logger.warning(f"Failed to initialize OpenAI client: {e}")
+        self.llm = get_llm_client()
 
     def generate_feedback(self, metrics: MetricsBase, transcript: str) -> FeedbackBase:
-        """
-        Generates feedback using OpenAI GPT model if API key is present.
-        Otherwise falls back to rule-based template generation.
-        """
-        if self.client:
+        """Use the configured LLM provider, falling back to deterministic templates."""
+        if self.llm.available:
             try:
                 return self._generate_gpt_feedback(metrics, transcript)
             except Exception as e:
-                logger.error(f"GPT feedback generation failed: {e}. Falling back to template feedback.")
+                logger.error(f"LLM feedback generation failed: {e}. Falling back to template feedback.")
                 return self._generate_template_feedback(metrics)
-        else:
-            logger.info("No OpenAI API key found. Generating template-based feedback.")
-            return self._generate_template_feedback(metrics)
+        logger.info("No LLM configured. Generating template-based feedback.")
+        return self._generate_template_feedback(metrics)
 
     def _generate_gpt_feedback(self, metrics: MetricsBase, transcript: str) -> FeedbackBase:
-        metrics_dict = metrics.dict()
+        metrics_dict = metrics.model_dump()
         user_message = f"""
         Analyze the following session metrics and transcript.
         
@@ -64,19 +51,12 @@ class CoachingAgent:
         Transcript snippet:
         "{transcript[:1500]}"
         """
-        
-        response = self.client.chat.completions.create(
-            model="gpt-4o-mini",
-            messages=[
-                {"role": "system", "content": COACHING_SYSTEM_PROMPT},
-                {"role": "user", "content": user_message}
-            ],
-            response_format={"type": "json_object"},
-            temperature=0.7
+        data = self.llm.complete_json(
+            COACHING_SYSTEM_PROMPT,
+            user_message,
+            temperature=0.7,
+            max_tokens=1200,
         )
-        
-        result_text = response.choices[0].message.content
-        data = json.loads(result_text)
         
         return FeedbackBase(
             strengths=data.get("strengths", []),
@@ -93,38 +73,42 @@ class CoachingAgent:
         exercises = []
         suggestions = []
 
-        # Eye contact evaluation
-        if metrics.eye_contact_percentage >= 75:
-            strengths.append(f"Maintained steady eye contact with the camera ({round(metrics.eye_contact_percentage)}% of the time).")
-        else:
-            improvements.append("Eye contact with the camera was intermittent. Try looking directly at the lens rather than the screen.")
-            exercises.append("The Lens Focus exercise: Place a small colored sticker next to your camera lens and focus on it during key statements.")
+        # Eye contact evaluation (only when actually measured; negative = not measured)
+        if metrics.eye_contact_percentage >= 0:
+            if metrics.eye_contact_percentage >= 70:
+                strengths.append(f"Maintained steady eye contact with the camera ({round(metrics.eye_contact_percentage)}% of the time).")
+            else:
+                improvements.append(f"Eye contact was below target ({round(metrics.eye_contact_percentage)}%). Return your gaze to the lens at each new point.")
+                exercises.append("The Lens Focus exercise: Place a small colored sticker next to your camera lens and focus on it during key statements.")
 
         # Posture evaluation
-        if metrics.posture_score >= 80:
-            strengths.append("Excellent upright physical posture was maintained throughout the session.")
-        else:
-            improvements.append("Slouching or side-leaning detected. Maintaining a centered upright frame improves presence.")
-            exercises.append("Upright breathing posture: Sit straight with shoulders back and take three deep diaphragmatic breaths before speaking.")
+        if metrics.posture_score >= 0:
+            if metrics.posture_score >= 80:
+                strengths.append("Excellent upright physical posture was maintained throughout the session.")
+            else:
+                improvements.append(f"Posture scored {round(metrics.posture_score)}/100. Keep shoulders level and avoid leaning to one side.")
+                exercises.append("Upright breathing posture: Sit straight with shoulders back and take three deep diaphragmatic breaths before speaking.")
 
         # Speaking pace evaluation
-        if metrics.average_wpm > 150:
-            improvements.append(f"Speaking pace is fast ({round(metrics.average_wpm)} WPM). The conversational standard is 110-140 WPM.")
-            exercises.append("The Pacing Metronome: Practice speaking a short paragraph at a deliberate 120 WPM speed.")
-            suggestions.append("Consciously insert a full 2-second pause after completing each major thought.")
-        elif metrics.average_wpm < 90:
-            improvements.append(f"Speaking pace is slow ({round(metrics.average_wpm)} WPM). Aim for a slightly faster flow.")
-            suggestions.append("Try slightly increasing speech speed when presenting general introductory facts.")
-        else:
-            strengths.append(f"Maintained an optimal conversational speaking pace ({round(metrics.average_wpm)} WPM).")
+        if metrics.average_wpm >= 0:
+            if metrics.average_wpm > 160:
+                improvements.append(f"Speaking pace is fast ({round(metrics.average_wpm)} WPM). Aim for 120-160 WPM.")
+                exercises.append("The Pacing Metronome: Practice speaking a short paragraph at a deliberate 130 WPM speed.")
+                suggestions.append("Consciously insert a full 2-second pause after completing each major thought.")
+            elif metrics.average_wpm < 120:
+                improvements.append(f"Speaking pace is slow ({round(metrics.average_wpm)} WPM). Aim for 120-160 WPM to keep momentum.")
+                suggestions.append("Try slightly increasing speech speed when presenting general introductory facts.")
+            else:
+                strengths.append(f"Maintained an optimal conversational speaking pace ({round(metrics.average_wpm)} WPM).")
 
         # Filler words evaluation
-        if metrics.filler_words_count > 5:
-            improvements.append(f"High count of filler words ({metrics.filler_words_count} instances of um, uh, like).")
-            exercises.append("The Silent Replacement: Practice saying a sentence, and when you feel a filler word coming, close your mouth and pause silently.")
-            suggestions.append("Rehearse key transitions so you can state them smoothly without thinking pauses.")
-        else:
-            strengths.append(f"Excellent vocabulary control with minimal filler words ({metrics.filler_words_count} total).")
+        if metrics.filler_words_count >= 0:
+            if metrics.filler_words_count > 5:
+                improvements.append(f"High count of filler words ({round(metrics.filler_words_count)} instances of um, uh, like).")
+                exercises.append("The Silent Replacement: Practice saying a sentence, and when you feel a filler word coming, close your mouth and pause silently.")
+                suggestions.append("Rehearse key transitions so you can state them smoothly without thinking pauses.")
+            else:
+                strengths.append(f"Excellent vocabulary control with minimal filler words ({round(metrics.filler_words_count)} total).")
 
         # Default fallback items if lists are empty
         if not strengths:
@@ -136,11 +120,19 @@ class CoachingAgent:
         if not suggestions:
             suggestions = ["Incorporate short pauses between lists", "Align camera at eye level"]
 
-        summary = (
-            f"This session demonstrated a speaking pace of {round(metrics.average_wpm)} WPM with "
-            f"{metrics.filler_words_count} filler words. Physical posture was scored at {round(metrics.posture_score)}%, "
-            f"and camera eye contact was at {round(metrics.eye_contact_percentage)}%."
-        )
+        measured_parts = []
+        if metrics.average_wpm >= 0:
+            measured_parts.append(f"speaking pace of {round(metrics.average_wpm)} WPM")
+        if metrics.filler_words_count >= 0:
+            measured_parts.append(f"{round(metrics.filler_words_count)} filler words")
+        if metrics.posture_score >= 0:
+            measured_parts.append(f"posture score {round(metrics.posture_score)}/100")
+        if metrics.eye_contact_percentage >= 0:
+            measured_parts.append(f"camera eye contact {round(metrics.eye_contact_percentage)}%")
+        if measured_parts:
+            summary = "This session measured " + ", ".join(measured_parts) + "."
+        else:
+            summary = "Not enough signals were measured in this session to generate a summary yet."
 
         return FeedbackBase(
             strengths=strengths[:3],

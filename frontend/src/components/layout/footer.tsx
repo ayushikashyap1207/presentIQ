@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Github, Twitter, Linkedin, Sparkles } from "lucide-react";
+import { ShieldCheck, Sparkles } from "lucide-react";
 import { APP_NAME } from "@/constants";
 
 export function Footer() {
@@ -14,13 +14,16 @@ export function Footer() {
             <span className="font-semibold">{APP_NAME}</span>
           </div>
           <p className="mt-3 max-w-xs text-sm text-muted-foreground">
-            Private, on-device AI coaching for interviews and presentations.
+            Account-isolated AI coaching. Your recordings, reports, and progress stay private to your account.
+          </p>
+          <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+            <ShieldCheck className="h-3.5 w-3.5 text-[color:var(--success)]" /> JWT-protected · password hashed
           </p>
         </div>
         {[
-          { title: "Product", links: [["Dashboard","/dashboard"], ["Recorder","/recorder"], ["Analytics","/analytics"], ["Reports","/reports"]] },
-          { title: "Account", links: [["Profile","/profile"], ["Settings","/settings"], ["Sessions","/sessions"]] },
-          { title: "Company", links: [["About","/"], ["Privacy","/"], ["Contact","/"]] },
+          { title: "Product", links: [["Dashboard", "/dashboard"], ["Solo practice", "/recorder"], ["Progress", "/analytics"], ["Sessions", "/sessions"], ["Reports", "/reports"]] },
+          { title: "Account", links: [["Profile", "/profile"], ["Settings", "/settings"], ["Sign in", "/login"], ["Create account", "/register"]] },
+          { title: "How it works", links: [["Record a session", "/recorder"], ["Gap analysis", "/dashboard"], ["Improvement tracking", "/analytics"]] },
         ].map((col) => (
           <div key={col.title}>
             <h4 className="text-sm font-semibold">{col.title}</h4>
@@ -37,11 +40,7 @@ export function Footer() {
       <div className="border-t">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-5 sm:flex-row sm:px-6 lg:px-8">
           <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} {APP_NAME}. All rights reserved.</p>
-          <div className="flex gap-3 text-muted-foreground">
-            <Twitter className="h-4 w-4 hover:text-foreground" />
-            <Github className="h-4 w-4 hover:text-foreground" />
-            <Linkedin className="h-4 w-4 hover:text-foreground" />
-          </div>
+          <p className="text-xs text-muted-foreground">Signals scored, not personalities judged.</p>
         </div>
       </div>
     </footer>

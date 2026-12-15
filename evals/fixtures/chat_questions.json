@@ -1,0 +1,82 @@
+[
+  {
+    "id": "q01",
+    "question": "Why was my pace bad at 0:18?"
+  },
+  {
+    "id": "q02",
+    "question": "How was my structure in the first answer?"
+  },
+  {
+    "id": "q03",
+    "question": "What evidence did I give for reducing downtime?"
+  },
+  {
+    "id": "q04",
+    "question": "Quote my strongest measurable result."
+  },
+  {
+    "id": "q05",
+    "question": "What trade-off did I describe?"
+  },
+  {
+    "id": "q06",
+    "question": "How did I handle the disagreement?"
+  },
+  {
+    "id": "q07",
+    "question": "What would I do differently next time?"
+  },
+  {
+    "id": "q08",
+    "question": "What did I say at 0:30?"
+  },
+  {
+    "id": "q09",
+    "question": "Which answer had the weakest specificity?"
+  },
+  {
+    "id": "q10",
+    "question": "What was my WPM in the second answer?"
+  },
+  {
+    "id": "q11",
+    "question": "Where did I mention 78 percent?"
+  },
+  {
+    "id": "q12",
+    "question": "What did I say about the first release?"
+  },
+  {
+    "id": "q13",
+    "question": "What was my structure score?"
+  },
+  {
+    "id": "q14",
+    "question": "Which turn discussed rollback risk?"
+  },
+  {
+    "id": "q15",
+    "question": "What did I say about reconciliation?"
+  },
+  {
+    "id": "q16",
+    "question": "Why might my pace be flagged?"
+  },
+  {
+    "id": "q17",
+    "question": "What should I improve in my next attempt?"
+  },
+  {
+    "id": "q18",
+    "question": "Summarise my strongest evidence."
+  },
+  {
+    "id": "q19",
+    "question": "Did I give a concrete outcome?"
+  },
+  {
+    "id": "q20",
+    "question": "What was my communication score?"
+  }
+]

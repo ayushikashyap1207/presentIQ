@@ -29,10 +29,14 @@ class TrendAnalysisAgent:
         
         for sess in chronological:
             if sess.metrics:
-                eye_contact_history.append(sess.metrics.eye_contact_percentage)
-                posture_history.append(sess.metrics.posture_score)
-                wpm_history.append(sess.metrics.average_wpm)
-                filler_history.append(sess.metrics.filler_words_count)
+                if sess.metrics.eye_contact_percentage >= 0:
+                    eye_contact_history.append(sess.metrics.eye_contact_percentage)
+                if sess.metrics.posture_score >= 0:
+                    posture_history.append(sess.metrics.posture_score)
+                if sess.metrics.average_wpm >= 0:
+                    wpm_history.append(sess.metrics.average_wpm)
+                if sess.metrics.filler_words_count >= 0:
+                    filler_history.append(sess.metrics.filler_words_count)
 
         trends = {}
         

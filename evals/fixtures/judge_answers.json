@@ -1,0 +1,122 @@
+[
+  {
+    "id": "a01",
+    "question": "Tell me about a project you're proud of.",
+    "answer": "In my last role I led a payments migration. First I mapped all dependent services and identified 14 downstream consumers. I moved 12 million records in batches, added reconciliation checks, and reduced downtime from two hours to four minutes. We saved about 30 engineering hours per month, and I personally owned the rollback plan.",
+    "cohort": "good"
+  },
+  {
+    "id": "a02",
+    "question": "Describe a time you handled a difficult client.",
+    "answer": "A client threatened not to renew after two missed reports. I asked for 20 minutes, acknowledged the missed commitments, and showed a written recovery plan with dates. I then delivered the first two reports early and set a weekly 15-minute checkpoint. They renewed for another year and increased the scope by 20 percent.",
+    "cohort": "good"
+  },
+  {
+    "id": "a03",
+    "question": "Tell me about a conflict with a teammate.",
+    "answer": "A senior engineer disagreed with my release sequence. I asked to hear his concern, and he was worried about a database dependency. We mapped the dependency together, agreed to move it earlier, and documented a rollback. We shipped on time and had no incidents. The main lesson was to surface the disagreement before the plan was locked.",
+    "cohort": "good"
+  },
+  {
+    "id": "a04",
+    "question": "What is a recent achievement?",
+    "answer": "I worked on a dashboard project and it went well. I coordinated with a few teams and delivered the main features. People seemed happy with the result.",
+    "cohort": "average"
+  },
+  {
+    "id": "a05",
+    "question": "How do you prioritise work?",
+    "answer": "I usually look at deadlines and impact, then talk to stakeholders. I try to focus on the most important items first and keep a list. Sometimes priorities change, so I adjust and communicate.",
+    "cohort": "average"
+  },
+  {
+    "id": "a06",
+    "question": "Tell me about a failure.",
+    "answer": "I missed a deadline once because I underestimated the work. It was a busy period. I apologised and we moved the date.",
+    "cohort": "weak"
+  },
+  {
+    "id": "a07",
+    "question": "Why are you interested in this role?",
+    "answer": "I have always been interested in this area and I think it would be a good fit. I like working with people and learning new things. I am looking for a role where I can grow and contribute to the team.",
+    "cohort": "weak"
+  },
+  {
+    "id": "a08",
+    "question": "How did you improve a process?",
+    "answer": "The process was slow because there were many manual handoffs. I introduced a new checklist that reduced errors by 40 percent across four teams.",
+    "cohort": "mixed"
+  },
+  {
+    "id": "a09",
+    "question": "Describe your approach to feedback.",
+    "answer": "First I ask what specifically happened, then I separate the observation from the interpretation, and finally I agree on one next step. I have used this with three different teammates.",
+    "cohort": "mixed"
+  },
+  {
+    "id": "a10",
+    "question": "Tell me about a project that did not go as planned.",
+    "answer": "We launched a feature that failed adoption. Usage was below 2 percent after two weeks. I interviewed eight users, found that onboarding was the blocker, and led a redesign that raised activation to 31 percent. I learned to validate onboarding earlier.",
+    "cohort": "good"
+  },
+  {
+    "id": "a11",
+    "question": "How do you work in a team?",
+    "answer": "I communicate with my team and help where needed. I think collaboration is important. I try to be reliable and share information.",
+    "cohort": "average"
+  },
+  {
+    "id": "a12",
+    "question": "What is your biggest weakness?",
+    "answer": "I can be disorganised sometimes. But I am working on it.",
+    "cohort": "weak"
+  },
+  {
+    "id": "a13",
+    "question": "Tell me about a data-driven decision.",
+    "answer": "I analysed 18 months of support tickets and found that 23 percent came from one onboarding step. I ran an A/B test that simplified the step, which cut those tickets by 35 percent and saved the team 12 hours per week.",
+    "cohort": "good"
+  },
+  {
+    "id": "a14",
+    "question": "How do you make product decisions?",
+    "answer": "I gather input from customers, sales and engineering. I weigh the options and look at the trade-offs. Then we decide as a team and measure the outcome.",
+    "cohort": "average"
+  },
+  {
+    "id": "a15",
+    "question": "What makes you a leader?",
+    "answer": "I have leadership experience and people trust me. I have led teams before and I am good at motivating people.",
+    "cohort": "weak"
+  },
+  {
+    "id": "a16",
+    "question": "How do you handle objections?",
+    "answer": "A buyer said our product was too expensive. I agreed the upfront cost was real, then showed a three-year total-cost comparison with support savings. I offered a smaller pilot with clear success metrics. They signed the pilot and expanded after six weeks.",
+    "cohort": "good"
+  },
+  {
+    "id": "a17",
+    "question": "Describe a situation where you disagreed with your manager.",
+    "answer": "My manager wanted a faster launch. I explained the risk but we went ahead. Later we had a few issues and discussed them. I think we both learned from it.",
+    "cohort": "average"
+  },
+  {
+    "id": "a18",
+    "question": "Tell me about your communication style.",
+    "answer": "I keep it short.",
+    "cohort": "mixed"
+  },
+  {
+    "id": "a19",
+    "question": "Describe a stressful situation at work.",
+    "answer": "It was very stressful and there was a lot going on. I had to do many things at once and coordinate with people. I tried to manage my time and stay on top of everything. In the end we finished it.",
+    "cohort": "weak"
+  },
+  {
+    "id": "a20",
+    "question": "Tell me about a time you changed your mind.",
+    "answer": "I initially chose a vendor based on price. After reviewing the pilot data, I found their error rate was 12 percent versus 4 percent for the more expensive option. I changed my recommendation, documented the trade-off, and we avoided an estimated 9,000 failed transactions per month.",
+    "cohort": "good"
+  }
+]

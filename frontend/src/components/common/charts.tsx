@@ -156,6 +156,50 @@ export function DonutChart({
   );
 }
 
+export function Sparkline({
+  data,
+  dataKey,
+  color = "var(--primary)",
+  height = 56,
+}: {
+  data: ChartPoint[];
+  dataKey: string;
+  color?: string;
+  height?: number;
+}) {
+  if (!data.length) return <div style={{ height }} />;
+  return (
+    <ResponsiveContainer width="100%" height={height}>
+      <LineChart data={data} margin={{ top: 6, right: 4, left: 4, bottom: 0 }}>
+        <Tooltip contentStyle={TOOLTIP_STYLE} labelFormatter={() => ""} />
+        <Line type="monotone" dataKey={dataKey} stroke={color} strokeWidth={2} dot={{ r: 2 }} activeDot={{ r: 4 }} />
+      </LineChart>
+    </ResponsiveContainer>
+  );
+}
+
+export function ComparisonRadar({
+  data,
+  height = 280,
+}: {
+  data: { metric: string; baseline: number | null; latest: number | null }[];
+  height?: number;
+}) {
+  return (
+    <ResponsiveContainer width="100%" height={height}>
+      <RadarChart data={data}>
+        <PolarGrid stroke="color-mix(in oklab, var(--foreground) 10%, transparent)" />
+        <PolarAngleAxis dataKey="metric" tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} />
+        <PolarRadiusAxis tick={false} axisLine={false} domain={[0, 100]} />
+        <Radar name="Baseline" dataKey="baseline" stroke="var(--muted-foreground)" fill="var(--muted-foreground)" fillOpacity={0.12} />
+        <Radar name="Latest" dataKey="latest" stroke="var(--primary)" fill="var(--primary)" fillOpacity={0.35} />
+        <Tooltip contentStyle={TOOLTIP_STYLE} />
+        <Legend wrapperStyle={{ fontSize: 11, color: "var(--muted-foreground)" }} />
+      </RadarChart>
+    </ResponsiveContainer>
+  );
+}
+
 export const CHART_COLORS = {
   primary: "oklch(0.66 0.21 285)",
   violet: "oklch(0.7 0.2 305)",

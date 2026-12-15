@@ -5,3 +5,11 @@ __pycache__/
 *.pyc
 dist/
 build/
+# Local runtime data (private user data — never commit)
+backend/*.db
+backend/test.db
+backend/uploads/
+backend/.pytest_cache/
+frontend/dist/
+frontend/.output/
+frontend/.tanstack/

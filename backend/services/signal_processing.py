@@ -63,11 +63,10 @@ class SignalProcessingService:
             }
 
         except Exception as e:
-            logger.warning(f"Librosa signal processing failed: {e}. Returning mock audio metrics.")
-            # Fallback to realistic mock metrics
+            logger.warning(f"Librosa signal processing failed: {e}. Marking audio signals as not measured.")
             return {
-                "pitch_variance": 62.4,
-                "pitch_label": "Medium (Conversational)",
-                "volume_consistency": 78.5,
-                "raw_pitch_variance": 1200.4
+                "pitch_variance": -1.0,
+                "pitch_label": "Not measured",
+                "volume_consistency": -1.0,
+                "raw_pitch_variance": -1.0
             }

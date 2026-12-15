@@ -9,14 +9,30 @@ class TranscriptionService:
         self.model = None
         self.use_fallback = True
         
-        # We try to import and initialize faster_whisper, falling back to mock if needed
+        # Prefer a fully cached local model (base/tiny/small) so transcription works
+        # offline and never blocks on a model download during a request.
         try:
             from faster_whisper import WhisperModel
-            logger.info("Initializing faster-whisper model...")
-            # Use 'tiny' model on CPU, quantized to int8 for speed and memory efficiency
-            self.model = WhisperModel("tiny", device="cpu", compute_type="int8")
-            self.use_fallback = False
-            logger.info("faster-whisper model loaded successfully.")
+            for model_name in ("base", "tiny", "small"):
+                try:
+                    logger.info(f"Loading locally cached faster-whisper model '{model_name}'...")
+                    self.model = WhisperModel(
+                        model_name,
+                        device="cpu",
+                        compute_type="int8",
+                        local_files_only=True,
+                    )
+                    self.use_fallback = False
+                    logger.info(f"faster-whisper model '{model_name}' loaded from local cache.")
+                    break
+                except Exception:
+                    continue
+
+            if self.model is None:
+                # Last resort: allow Hugging Face to fetch the small tiny model.
+                logger.info("No cached faster-whisper model found. Downloading 'tiny'...")
+                self.model = WhisperModel("tiny", device="cpu", compute_type="int8")
+                self.use_fallback = False
         except Exception as e:
             logger.warning(f"Could not load faster-whisper model: {e}. Falling back to mock transcription.")
 
@@ -29,7 +45,7 @@ class TranscriptionService:
             return self._mock_transcribe()
             
         try:
-            segments, info = self.model.transcribe(audio_file_path, beam_size=5)
+            segments, info = self.model.transcribe(audio_file_path, beam_size=5, word_timestamps=True)
             
             full_text = []
             words_list = []
@@ -102,5 +118,6 @@ class TranscriptionService:
             "text": mock_text,
             "language": "en",
             "duration": round(current_time, 2),
-            "words": words
+            "words": words,
+            "is_mock": True,
         }

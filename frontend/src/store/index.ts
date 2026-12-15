@@ -1,10 +1,22 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { Session, SessionMetrics, SessionMode } from "@/types";
-import { MOCK_SESSIONS, MOCK_USER } from "@/lib/mock-data";
-import { checkBackendHealth, getSessions } from "../lib/api";
+import type { AnalyticsResponse, AuthUser, Session, SessionMode } from "@/types";
+import {
+  ApiError,
+  checkBackendHealth,
+  deleteAccount as deleteAccountApi,
+  deleteSession as deleteSessionApi,
+  getAnalytics,
+  getMe,
+  getSessions,
+  getToken,
+  loginUser,
+  registerUser,
+  setToken,
+  updateMe,
+} from "../lib/api";
 
-// THEME STORE
+// -------------------- THEME --------------------
 interface ThemeState {
   theme: "dark" | "light";
   toggle: () => void;
@@ -19,46 +31,191 @@ export const useThemeStore = create<ThemeState>()(
   ),
 );
 
-// USER STORE
-interface UserState {
-  user: typeof MOCK_USER;
-  setName: (n: string) => void;
-}
-export const useUserStore = create<UserState>((set) => ({
-  user: MOCK_USER,
-  setName: (n) => set((s) => ({ user: { ...s.user, name: n } })),
-}));
-
-// SESSION STORE
+// -------------------- SESSION / ANALYTICS --------------------
 interface SessionState {
   sessions: Session[];
+  analytics: AnalyticsResponse | null;
+  loading: boolean;
+  initialized: boolean;
+  error: string | null;
   backendActive: boolean;
   initialize: () => Promise<void>;
-  remove: (id: string) => void;
+  refresh: () => Promise<void>;
+  clear: () => void;
+  remove: (id: string) => Promise<void>;
   add: (s: Session) => void;
 }
-export const useSessionStore = create<SessionState>((set) => ({
-  sessions: MOCK_SESSIONS,
+export const useSessionStore = create<SessionState>((set, get) => ({
+  sessions: [],
+  analytics: null,
+  loading: false,
+  initialized: false,
+  error: null,
   backendActive: false,
   initialize: async () => {
+    if (get().loading) return;
+    set({ loading: true, error: null });
     const active = await checkBackendHealth();
     set({ backendActive: active });
-    if (active) {
-      try {
-        const fetched = await getSessions();
-        if (fetched.length > 0) {
-          set({ sessions: fetched });
-        }
-      } catch (e) {
-        console.error("Failed to load sessions from backend:", e);
+    if (!active) {
+      set({
+        sessions: [],
+        analytics: null,
+        loading: false,
+        initialized: true,
+        error: "The PresentIQ server is offline. Start the backend to load your account data.",
+      });
+      return;
+    }
+    if (!getToken()) {
+      set({ sessions: [], analytics: null, loading: false, initialized: true });
+      return;
+    }
+    try {
+      const [sessions, analytics] = await Promise.all([getSessions(), getAnalytics()]);
+      set({ sessions, analytics, loading: false, initialized: true, error: null });
+    } catch (e: any) {
+      if (e instanceof ApiError && e.status === 401) {
+        set({ sessions: [], analytics: null, loading: false, initialized: true, error: null });
+        return;
       }
+      set({
+        loading: false,
+        initialized: true,
+        error: e?.message || "Failed to load your sessions.",
+      });
     }
   },
-  remove: (id) => set((s) => ({ sessions: s.sessions.filter((x) => x.id !== id) })),
+  refresh: async () => {
+    const active = await checkBackendHealth();
+    set({ backendActive: active });
+    if (!active || !getToken()) {
+      set({ sessions: [], analytics: null, error: active ? null : "The PresentIQ server is offline." });
+      return;
+    }
+    try {
+      const [sessions, analytics] = await Promise.all([getSessions(), getAnalytics()]);
+      set({ sessions, analytics, error: null });
+    } catch (e: any) {
+      set({ error: e?.message || "Failed to refresh data." });
+    }
+  },
+  clear: () =>
+    set({
+      sessions: [],
+      analytics: null,
+      error: null,
+      loading: false,
+      initialized: false,
+    }),
+  remove: async (id: string) => {
+    await deleteSessionApi(id);
+    set((s) => ({
+      sessions: s.sessions.filter((x) => x.id !== id),
+    }));
+    // Recompute analytics from the server so deltas stay accurate.
+    try {
+      const [sessions, analytics] = await Promise.all([getSessions(), getAnalytics()]);
+      set({ sessions, analytics });
+    } catch {
+      // optimistic update already applied
+    }
+  },
   add: (s) => set((st) => ({ sessions: [s, ...st.sessions] })),
 }));
 
-// RECORDING STORE
+// -------------------- AUTH --------------------
+export type AuthStatus = "loading" | "authenticated" | "guest";
+interface AuthState {
+  user: AuthUser | null;
+  status: AuthStatus;
+  backendOnline: boolean | null;
+  bootstrap: () => Promise<void>;
+  login: (email: string, password: string) => Promise<void>;
+  register: (email: string, fullName: string, password: string) => Promise<void>;
+  logout: () => void;
+  refreshUser: () => Promise<void>;
+  updateProfile: (payload: { full_name?: string; password?: string }) => Promise<void>;
+  deleteAccount: (password: string) => Promise<void>;
+  handleUnauthorized: () => void;
+}
+export const useAuthStore = create<AuthState>((set, get) => ({
+  user: null,
+  status: "loading",
+  backendOnline: null,
+  bootstrap: async () => {
+    const online = await checkBackendHealth();
+    set({ backendOnline: online });
+    const token = getToken();
+    if (!token) {
+      set({ user: null, status: "guest" });
+      useSessionStore.getState().clear();
+      return;
+    }
+    try {
+      const user = await getMe();
+      set({ user, status: "authenticated" });
+      await useSessionStore.getState().initialize();
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) {
+        setToken(null);
+        set({ user: null, status: "guest" });
+        useSessionStore.getState().clear();
+      } else {
+        // Backend unreachable but token kept for a later retry.
+        set({ user: null, status: "guest" });
+      }
+    }
+  },
+  login: async (email, password) => {
+    const token = await loginUser(email, password);
+    setToken(token);
+    const user = await getMe();
+    set({ user, status: "authenticated", backendOnline: true });
+    useSessionStore.setState({ initialized: false });
+    await useSessionStore.getState().initialize();
+  },
+  register: async (email, fullName, password) => {
+    await registerUser({ email, full_name: fullName, password });
+    const token = await loginUser(email, password);
+    setToken(token);
+    const user = await getMe();
+    set({ user, status: "authenticated", backendOnline: true });
+    useSessionStore.setState({ initialized: false });
+    await useSessionStore.getState().initialize();
+  },
+  logout: () => {
+    setToken(null);
+    set({ user: null, status: "guest" });
+    useSessionStore.getState().clear();
+  },
+  refreshUser: async () => {
+    if (!getToken()) return;
+    try {
+      const user = await getMe();
+      set({ user, status: "authenticated" });
+    } catch {
+      // keep current state
+    }
+  },
+  updateProfile: async (payload) => {
+    const user = await updateMe(payload);
+    set({ user });
+  },
+  deleteAccount: async (password) => {
+    await deleteAccountApi(password);
+    get().logout();
+  },
+  handleUnauthorized: () => {
+    if (get().status === "authenticated") {
+      setToken(null);
+      set({ user: null, status: "guest" });
+      useSessionStore.getState().clear();
+    }
+  },
+}));
+
+// -------------------- RECORDING --------------------
 type RecordingStatus = "idle" | "recording" | "paused" | "stopped";
 interface RecordingState {
   status: RecordingStatus;
@@ -85,42 +242,9 @@ export const useRecordingStore = create<RecordingState>((set) => ({
   tick: () => set((s) => (s.status === "recording" ? { elapsed: s.elapsed + 1 } : s)),
 }));
 
-// LIVE METRICS STORE
-interface MetricsState {
-  metrics: SessionMetrics;
-  randomize: () => void;
-}
-export const useMetricsStore = create<MetricsState>((set) => ({
-  metrics: {
-    eyeContact: 72,
-    wpm: 138,
-    fillerWords: 6,
-    pitchVariance: 64,
-    volumeConsistency: 78,
-    postureScore: 81,
-    headStability: 74,
-  },
-  randomize: () =>
-    set((s) => ({
-      metrics: {
-        eyeContact: jitter(s.metrics.eyeContact, 0, 100),
-        wpm: jitter(s.metrics.wpm, 90, 190, 6),
-        fillerWords: Math.max(0, jitter(s.metrics.fillerWords, 0, 30, 1)),
-        pitchVariance: jitter(s.metrics.pitchVariance, 30, 100),
-        volumeConsistency: jitter(s.metrics.volumeConsistency, 40, 100),
-        postureScore: jitter(s.metrics.postureScore, 40, 100),
-        headStability: jitter(s.metrics.headStability, 40, 100),
-      },
-    })),
-}));
-function jitter(v: number, lo: number, hi: number, step = 3) {
-  const n = v + (Math.random() - 0.5) * step * 2;
-  return Math.max(lo, Math.min(hi, Math.round(n)));
-}
-
-// ANALYTICS STORE
+// -------------------- ANALYTICS RANGE --------------------
 interface AnalyticsState {
-  range: "7d" | "30d" | "90d" | "custom";
+  range: "7d" | "30d" | "90d" | "all";
   setRange: (r: AnalyticsState["range"]) => void;
 }
 export const useAnalyticsStore = create<AnalyticsState>((set) => ({

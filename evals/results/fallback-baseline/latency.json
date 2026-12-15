@@ -1,0 +1,22 @@
+{
+  "status": "complete",
+  "samples": 3,
+  "latencies_ms": [
+    10.8,
+    7.1,
+    7.1
+  ],
+  "p50_ms": 7.1,
+  "p95_ms": 10.8,
+  "mean_ms": 8.3,
+  "statuses": [
+    200,
+    200,
+    200
+  ],
+  "suite": "latency",
+  "timestamp": "2026-12-15T09:35:23.623654Z",
+  "provider": "rule-fallback",
+  "model": "deterministic-rules",
+  "note": "In-process text-turn latency (FastAPI TestClient). Excludes microphone capture and faster-whisper transcription; measure those separately in the browser if needed."
+}

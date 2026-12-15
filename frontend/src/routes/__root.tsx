@@ -4,6 +4,8 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useNavigate,
+  useRouterState,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
@@ -14,6 +16,10 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { useApplyTheme } from "@/hooks/use-theme";
+import { useAuthStore } from "@/store";
+
+const PUBLIC_PATHS = ["/", "/login", "/register"];
+const AUTH_PATHS = ["/login", "/register"];
 
 function NotFoundComponent() {
   return (
@@ -115,8 +121,6 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
-import { useSessionStore } from "@/store";
-
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   return (
@@ -128,23 +132,51 @@ function RootComponent() {
 
 function AppShell() {
   useApplyTheme();
-  const initialize = useSessionStore((s) => s.initialize);
-  
-  useEffect(() => {
-    initialize();
-  }, [initialize]);
+  const navigate = useNavigate();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const status = useAuthStore((s) => s.status);
+  const bootstrap = useAuthStore((s) => s.bootstrap);
+  const handleUnauthorized = useAuthStore((s) => s.handleUnauthorized);
 
-  const pathname = useRouter().state.location.pathname;
-  const isLanding = pathname === "/";
-  const hideFooter = pathname.startsWith("/recorder");
+  useEffect(() => {
+    bootstrap();
+    const onUnauthorized = () => handleUnauthorized();
+    window.addEventListener("presentiq:unauthorized", onUnauthorized);
+    return () => window.removeEventListener("presentiq:unauthorized", onUnauthorized);
+  }, [bootstrap, handleUnauthorized]);
+
+  const isAuthPath = AUTH_PATHS.includes(pathname);
+  const isPublic = PUBLIC_PATHS.includes(pathname);
+
+  useEffect(() => {
+    if (status === "loading") return;
+    if (status === "guest" && !isPublic) {
+      navigate({ to: "/login" });
+    } else if (status === "authenticated" && isAuthPath) {
+      navigate({ to: "/dashboard" });
+    }
+  }, [status, pathname, isPublic, isAuthPath, navigate]);
+
+  const showAppShell = !isAuthPath;
+  const hideFooter = pathname.startsWith("/recorder") || isAuthPath;
+  const guarding = status === "loading" || (status === "guest" && !isPublic);
+
   return (
     <div className="flex min-h-screen flex-col">
-      <Navbar />
+      {showAppShell && <Navbar />}
       <main className="flex-1">
-        <Outlet />
+        {guarding ? (
+          <div className="grid min-h-[60vh] place-items-center">
+            <div className="text-center">
+              <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+              <p className="mt-3 text-sm text-muted-foreground">Loading your workspace…</p>
+            </div>
+          </div>
+        ) : (
+          <Outlet />
+        )}
       </main>
-      {!isLanding && !hideFooter && <Footer />}
-      {isLanding && <Footer />}
+      {showAppShell && !hideFooter && <Footer />}
     </div>
   );
 }

@@ -4,11 +4,11 @@ from schemas.session import SessionCreate
 from schemas.metrics import MetricsBase
 from schemas.feedback import FeedbackBase
 from schemas.timeline import TimelineBase
-from typing import List
+from typing import List, Optional
 
 class SessionRepository:
     @staticmethod
-    def get_by_id(db: Session, session_id: str, user_id: str) -> SessionModel | None:
+    def get_by_id(db: Session, session_id: str, user_id: str) -> Optional[SessionModel]:
         return db.query(SessionModel).filter(
             SessionModel.id == session_id,
             SessionModel.user_id == user_id
@@ -25,6 +25,7 @@ class SessionRepository:
         session_db = SessionModel(
             user_id=user_id,
             title=session_in.title,
+            mode=getattr(session_in, "mode", "interview") or "interview",
             duration_seconds=session_in.duration_seconds,
             status="created"
         )
@@ -34,7 +35,7 @@ class SessionRepository:
         return session_db
 
     @staticmethod
-    def update_status(db: Session, session_id: str, status: str) -> SessionModel | None:
+    def update_status(db: Session, session_id: str, status: str) -> Optional[SessionModel]:
         session = db.query(SessionModel).filter(SessionModel.id == session_id).first()
         if session:
             session.status = status
@@ -43,7 +44,7 @@ class SessionRepository:
         return session
 
     @staticmethod
-    def update_audio_and_transcript(db: Session, session_id: str, audio_file_path: str, transcript_text: str) -> SessionModel | None:
+    def update_audio_and_transcript(db: Session, session_id: str, audio_file_path: str, transcript_text: str) -> Optional[SessionModel]:
         session = db.query(SessionModel).filter(SessionModel.id == session_id).first()
         if session:
             session.audio_file_path = audio_file_path

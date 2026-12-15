@@ -9,6 +9,7 @@ interface Props {
   suffix?: string;
   icon?: LucideIcon;
   trend?: number; // +/- %
+  trendLabel?: string;
   gradient?: "primary" | "violet" | "indigo" | "cyan" | "success" | "warning";
   decimals?: number;
 }
@@ -28,6 +29,7 @@ export function MetricCard({
   suffix,
   icon: Icon,
   trend,
+  trendLabel = "vs last period",
   gradient = "primary",
   decimals = 0,
 }: Props) {
@@ -50,7 +52,7 @@ export function MetricCard({
           </p>
           {typeof trend === "number" && (
             <p className={cn("mt-1 text-xs font-medium", trend >= 0 ? "text-[color:var(--success)]" : "text-destructive")}>
-              {trend >= 0 ? "▲" : "▼"} {Math.abs(trend).toFixed(1)}% vs last period
+              {trend >= 0 ? "▲" : "▼"} {Math.abs(trend).toFixed(1)}% {trendLabel}
             </p>
           )}
         </div>

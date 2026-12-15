@@ -1,14 +1,15 @@
 from sqlalchemy.orm import Session
 from database.models import User
 from schemas.auth import UserCreate
+from typing import Optional
 
 class UserRepository:
     @staticmethod
-    def get_by_id(db: Session, user_id: str) -> User | None:
+    def get_by_id(db: Session, user_id: str) -> Optional[User]:
         return db.query(User).filter(User.id == user_id).first()
 
     @staticmethod
-    def get_by_email(db: Session, email: str) -> User | None:
+    def get_by_email(db: Session, email: str) -> Optional[User]:
         return db.query(User).filter(User.email == email).first()
 
     @staticmethod

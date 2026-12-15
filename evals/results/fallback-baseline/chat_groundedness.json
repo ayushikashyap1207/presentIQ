@@ -1,0 +1,353 @@
+{
+  "suite": "chat_groundedness",
+  "timestamp": "2026-12-15T09:35:21.971106Z",
+  "total": 20,
+  "grounded": 20,
+  "grounded_rate": 1.0,
+  "citation_total": 20,
+  "citation_valid": 20,
+  "citation_validity_rate": 1.0,
+  "rows": [
+    {
+      "id": "q01",
+      "question": "Why was my pace bad at 0:18?",
+      "answer": "At 0:18 the transcript shows: \u201cThe hardest trade-off was limiting the first release to the three highest-volume services.\u201d. Your measured pace in that turn was 141 WPM (target 120\u2013160). That turn contained 1 filler word(s). A pause from 0:12 to 0:14 was detected. The likely adjustment is to slow the transition and insert a deliberate pause rather than speeding up to fill silence.",
+      "citations": [
+        {
+          "turn_index": 2,
+          "start": 14.0,
+          "end": 24.2,
+          "quote": "The hardest trade-off was limiting the first release to the three highest-volume services."
+        }
+      ],
+      "citation_validity": [
+        true
+      ],
+      "grounded": true
+    },
+    {
+      "id": "q02",
+      "question": "How was my structure in the first answer?",
+      "answer": "Your Structure score was 4/5. The judge highlighted: \u201cIn my last role I led a payments migration.\u201d. Test fixture rationale. To improve, add one concrete example and state the result explicitly.",
+      "citations": [
+        {
+          "turn_index": 1,
+          "start": 0.0,
+          "end": 12.9,
+          "quote": "In my last role I led a payments migration. First I mapped all dependent services, then moved 12 million records in batches. We reduced downtime to 4 minutes and saved 30 hours per month."
+        }
+      ],
+      "citation_validity": [
+        true
+      ],
+      "grounded": true
+    },
+    {
+      "id": "q03",
+      "question": "What evidence did I give for reducing downtime?",
+      "answer": "Your Evidence score was 4/5. The judge highlighted: \u201cIn my last role I led a payments migration.\u201d. Test fixture rationale. To improve, add one concrete example and state the result explicitly.",
+      "citations": [
+        {
+          "turn_index": 1,
+          "start": 0.0,
+          "end": 12.9,
+          "quote": "In my last role I led a payments migration. First I mapped all dependent services, then moved 12 million records in batches. We reduced downtime to 4 minutes and saved 30 hours per month."
+        }
+      ],
+      "citation_validity": [
+        true
+      ],
+      "grounded": true
+    },
+    {
+      "id": "q04",
+      "question": "Quote my strongest measurable result.",
+      "answer": "The final answer in the transcript is: \u201cIf I ran it again I would start reconciliation two weeks earlier and add an automated check for orphaned rows.\u201d. The last rubric score was Evidence 4/5. Test fixture rationale. Ask about a specific timestamp or rubric dimension for a more targeted answer.",
+      "citations": [
+        {
+          "turn_index": 4,
+          "start": 44.0,
+          "end": 55.0,
+          "quote": "If I ran it again I would start reconciliation two weeks earlier and add an automated check for orphaned rows."
+        }
+      ],
+      "citation_validity": [
+        true
+      ],
+      "grounded": true
+    },
+    {
+      "id": "q05",
+      "question": "What trade-off did I describe?",
+      "answer": "The final answer in the transcript is: \u201cIf I ran it again I would start reconciliation two weeks earlier and add an automated check for orphaned rows.\u201d. The last rubric score was Evidence 4/5. Test fixture rationale. Ask about a specific timestamp or rubric dimension for a more targeted answer.",
+      "citations": [
+        {
+          "turn_index": 4,
+          "start": 44.0,
+          "end": 55.0,
+          "quote": "If I ran it again I would start reconciliation two weeks earlier and add an automated check for orphaned rows."
+        }
+      ],
+      "citation_validity": [
+        true
+      ],
+      "grounded": true
+    },
+    {
+      "id": "q06",
+      "question": "How did I handle the disagreement?",
+      "answer": "The final answer in the transcript is: \u201cIf I ran it again I would start reconciliation two weeks earlier and add an automated check for orphaned rows.\u201d. The last rubric score was Evidence 4/5. Test fixture rationale. Ask about a specific timestamp or rubric dimension for a more targeted answer.",
+      "citations": [
+        {
+          "turn_index": 4,
+          "start": 44.0,
+          "end": 55.0,
+          "quote": "If I ran it again I would start reconciliation two weeks earlier and add an automated check for orphaned rows."
+        }
+      ],
+      "citation_validity": [
+        true
+      ],
+      "grounded": true
+    },
+    {
+      "id": "q07",
+      "question": "What would I do differently next time?",
+      "answer": "The final answer in the transcript is: \u201cIf I ran it again I would start reconciliation two weeks earlier and add an automated check for orphaned rows.\u201d. The last rubric score was Evidence 4/5. Test fixture rationale. Ask about a specific timestamp or rubric dimension for a more targeted answer.",
+      "citations": [
+        {
+          "turn_index": 4,
+          "start": 44.0,
+          "end": 55.0,
+          "quote": "If I ran it again I would start reconciliation two weeks earlier and add an automated check for orphaned rows."
+        }
+      ],
+      "citation_validity": [
+        true
+      ],
+      "grounded": true
+    },
+    {
+      "id": "q08",
+      "question": "What did I say at 0:30?",
+      "answer": "At 0:30 the transcript shows: \u201cTwo platform engineers disagreed with the sequencing.\u201d. Your measured pace in that turn was 137 WPM (target 120\u2013160). That turn contained 1 filler word(s). The likely adjustment is to slow the transition and insert a deliberate pause rather than speeding up to fill silence.",
+      "citations": [
+        {
+          "turn_index": 3,
+          "start": 30.0,
+          "end": 40.2,
+          "quote": "Two platform engineers disagreed with the sequencing."
+        }
+      ],
+      "citation_validity": [
+        true
+      ],
+      "grounded": true
+    },
+    {
+      "id": "q09",
+      "question": "Which answer had the weakest specificity?",
+      "answer": "Your Specificity score was 4/5. The judge highlighted: \u201cIn my last role I led a payments migration.\u201d. Test fixture rationale. To improve, add one concrete example and state the result explicitly.",
+      "citations": [
+        {
+          "turn_index": 1,
+          "start": 0.0,
+          "end": 12.9,
+          "quote": "In my last role I led a payments migration. First I mapped all dependent services, then moved 12 million records in batches. We reduced downtime to 4 minutes and saved 30 hours per month."
+        }
+      ],
+      "citation_validity": [
+        true
+      ],
+      "grounded": true
+    },
+    {
+      "id": "q10",
+      "question": "What was my WPM in the second answer?",
+      "answer": "Your fastest measured turn was 145 WPM. Do not chase a single number \u2014 aim for 120\u2013160 WPM and keep transitions deliberate. The transcript shows: \u201cIn my last role I led a payments migration. First I mapped all dependent services, then moved 12 million records in batches. We reduced downtime to 4 minutes and saved 30 hours per month.\u201d. Insert a one-second pause before your next point.",
+      "citations": [
+        {
+          "turn_index": 1,
+          "start": 0.0,
+          "end": 12.9,
+          "quote": "In my last role I led a payments migration. First I mapped all dependent services, then moved 12 million records in batches. We reduced downtime to 4 minutes and saved 30 hours per month."
+        }
+      ],
+      "citation_validity": [
+        true
+      ],
+      "grounded": true
+    },
+    {
+      "id": "q11",
+      "question": "Where did I mention 78 percent?",
+      "answer": "The final answer in the transcript is: \u201cIf I ran it again I would start reconciliation two weeks earlier and add an automated check for orphaned rows.\u201d. The last rubric score was Evidence 4/5. Test fixture rationale. Ask about a specific timestamp or rubric dimension for a more targeted answer.",
+      "citations": [
+        {
+          "turn_index": 4,
+          "start": 44.0,
+          "end": 55.0,
+          "quote": "If I ran it again I would start reconciliation two weeks earlier and add an automated check for orphaned rows."
+        }
+      ],
+      "citation_validity": [
+        true
+      ],
+      "grounded": true
+    },
+    {
+      "id": "q12",
+      "question": "What did I say about the first release?",
+      "answer": "The final answer in the transcript is: \u201cIf I ran it again I would start reconciliation two weeks earlier and add an automated check for orphaned rows.\u201d. The last rubric score was Evidence 4/5. Test fixture rationale. Ask about a specific timestamp or rubric dimension for a more targeted answer.",
+      "citations": [
+        {
+          "turn_index": 4,
+          "start": 44.0,
+          "end": 55.0,
+          "quote": "If I ran it again I would start reconciliation two weeks earlier and add an automated check for orphaned rows."
+        }
+      ],
+      "citation_validity": [
+        true
+      ],
+      "grounded": true
+    },
+    {
+      "id": "q13",
+      "question": "What was my structure score?",
+      "answer": "Your Structure score was 4/5. The judge highlighted: \u201cIn my last role I led a payments migration.\u201d. Test fixture rationale. To improve, add one concrete example and state the result explicitly.",
+      "citations": [
+        {
+          "turn_index": 1,
+          "start": 0.0,
+          "end": 12.9,
+          "quote": "In my last role I led a payments migration. First I mapped all dependent services, then moved 12 million records in batches. We reduced downtime to 4 minutes and saved 30 hours per month."
+        }
+      ],
+      "citation_validity": [
+        true
+      ],
+      "grounded": true
+    },
+    {
+      "id": "q14",
+      "question": "Which turn discussed rollback risk?",
+      "answer": "The final answer in the transcript is: \u201cIf I ran it again I would start reconciliation two weeks earlier and add an automated check for orphaned rows.\u201d. The last rubric score was Evidence 4/5. Test fixture rationale. Ask about a specific timestamp or rubric dimension for a more targeted answer.",
+      "citations": [
+        {
+          "turn_index": 4,
+          "start": 44.0,
+          "end": 55.0,
+          "quote": "If I ran it again I would start reconciliation two weeks earlier and add an automated check for orphaned rows."
+        }
+      ],
+      "citation_validity": [
+        true
+      ],
+      "grounded": true
+    },
+    {
+      "id": "q15",
+      "question": "What did I say about reconciliation?",
+      "answer": "The final answer in the transcript is: \u201cIf I ran it again I would start reconciliation two weeks earlier and add an automated check for orphaned rows.\u201d. The last rubric score was Evidence 4/5. Test fixture rationale. Ask about a specific timestamp or rubric dimension for a more targeted answer.",
+      "citations": [
+        {
+          "turn_index": 4,
+          "start": 44.0,
+          "end": 55.0,
+          "quote": "If I ran it again I would start reconciliation two weeks earlier and add an automated check for orphaned rows."
+        }
+      ],
+      "citation_validity": [
+        true
+      ],
+      "grounded": true
+    },
+    {
+      "id": "q16",
+      "question": "Why might my pace be flagged?",
+      "answer": "Your fastest measured turn was 145 WPM. Do not chase a single number \u2014 aim for 120\u2013160 WPM and keep transitions deliberate. The transcript shows: \u201cIn my last role I led a payments migration. First I mapped all dependent services, then moved 12 million records in batches. We reduced downtime to 4 minutes and saved 30 hours per month.\u201d. Insert a one-second pause before your next point.",
+      "citations": [
+        {
+          "turn_index": 1,
+          "start": 0.0,
+          "end": 12.9,
+          "quote": "In my last role I led a payments migration. First I mapped all dependent services, then moved 12 million records in batches. We reduced downtime to 4 minutes and saved 30 hours per month."
+        }
+      ],
+      "citation_validity": [
+        true
+      ],
+      "grounded": true
+    },
+    {
+      "id": "q17",
+      "question": "What should I improve in my next attempt?",
+      "answer": "The final answer in the transcript is: \u201cIf I ran it again I would start reconciliation two weeks earlier and add an automated check for orphaned rows.\u201d. The last rubric score was Evidence 4/5. Test fixture rationale. Ask about a specific timestamp or rubric dimension for a more targeted answer.",
+      "citations": [
+        {
+          "turn_index": 4,
+          "start": 44.0,
+          "end": 55.0,
+          "quote": "If I ran it again I would start reconciliation two weeks earlier and add an automated check for orphaned rows."
+        }
+      ],
+      "citation_validity": [
+        true
+      ],
+      "grounded": true
+    },
+    {
+      "id": "q18",
+      "question": "Summarise my strongest evidence.",
+      "answer": "Your Evidence score was 4/5. The judge highlighted: \u201cIn my last role I led a payments migration.\u201d. Test fixture rationale. To improve, add one concrete example and state the result explicitly.",
+      "citations": [
+        {
+          "turn_index": 1,
+          "start": 0.0,
+          "end": 12.9,
+          "quote": "In my last role I led a payments migration. First I mapped all dependent services, then moved 12 million records in batches. We reduced downtime to 4 minutes and saved 30 hours per month."
+        }
+      ],
+      "citation_validity": [
+        true
+      ],
+      "grounded": true
+    },
+    {
+      "id": "q19",
+      "question": "Did I give a concrete outcome?",
+      "answer": "The final answer in the transcript is: \u201cIf I ran it again I would start reconciliation two weeks earlier and add an automated check for orphaned rows.\u201d. The last rubric score was Evidence 4/5. Test fixture rationale. Ask about a specific timestamp or rubric dimension for a more targeted answer.",
+      "citations": [
+        {
+          "turn_index": 4,
+          "start": 44.0,
+          "end": 55.0,
+          "quote": "If I ran it again I would start reconciliation two weeks earlier and add an automated check for orphaned rows."
+        }
+      ],
+      "citation_validity": [
+        true
+      ],
+      "grounded": true
+    },
+    {
+      "id": "q20",
+      "question": "What was my communication score?",
+      "answer": "The final answer in the transcript is: \u201cIf I ran it again I would start reconciliation two weeks earlier and add an automated check for orphaned rows.\u201d. The last rubric score was Evidence 4/5. Test fixture rationale. Ask about a specific timestamp or rubric dimension for a more targeted answer.",
+      "citations": [
+        {
+          "turn_index": 4,
+          "start": 44.0,
+          "end": 55.0,
+          "quote": "If I ran it again I would start reconciliation two weeks earlier and add an automated check for orphaned rows."
+        }
+      ],
+      "citation_validity": [
+        true
+      ],
+      "grounded": true
+    }
+  ],
+  "note": "A question is grounded only when it has at least one citation and every citation quote appears in the matching turn and its timestamp lies within that turn."
+}
