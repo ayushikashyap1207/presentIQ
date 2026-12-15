@@ -160,12 +160,3 @@ It covers:
 
 A fallback baseline was recorded in [`evals/results/fallback-baseline/report.md`](evals/results/fallback-baseline/report.md): 50/50 regex guardrail pass, 20/20 grounded answers, and 7.1ms/10.8ms p50/p95 text-turn latency. These are **fallback** numbers, not LLM-as-judge numbers, and must not be quoted as the LLM results. Judge-human agreement is pending manual labels; the harness will not invent them.
 
-## Known limitations / next steps
-
-- **LLM eval numbers are pending.** The harness is built, but real LLM guardrail results require an API key and human agreement requires filling `evals/human_labels.json` before looking at judge output.
-- Guardrails currently combine prompt instructions, schema validation, quote validation and rule fallbacks; they have not yet been measured on the adversarial set.
-- Alembic should replace the lightweight SQLite column migration before deploying multiple database revisions.
-- Voice replies use browser `speechSynthesis`; mic auto-start after TTS is intentionally **not** automatic, because browser user-gesture policies make it unreliable. The roleplay UI supports recorded or typed answers.
-- RAG is implemented as an optional knowledge base (filler words, pace norms, posture, eye contact, speech coaching, body language) with `/api/v1/ask` and optional retrieval inside coaching; it is not a STAR-guide/RAG rubric system, and it requires the ChromaDB/sentence-transformers dependencies and first-run embedding model. If unavailable, `/api/v1/ask` returns an explanatory message and sessions use deterministic fallbacks.
-- `backend/training/` contains optional LoRA/fine-tuning scripts, but no fine-tuned model was trained or measured for this build. Cross-session memory is not implemented.
-- `backend/main.py` also keeps compatibility routes under `/api/v1/auth` alongside the primary `/auth/*` endpoints; `/api/v1/ask` preserves the earlier knowledge-base Q&A endpoint.
