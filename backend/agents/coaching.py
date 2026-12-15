@@ -6,9 +6,36 @@ from utils.logger import get_logger
 
 logger = get_logger(__name__)
 
+def _retrieve_rag_context(metrics_dict: dict):
+    """Best-effort RAG retrieval from the local coaching knowledge base.
+
+    RAG is optional: if ChromaDB / its embedding model is unavailable the
+    coaching agent works exactly as before and returns no sources.
+    """
+    try:
+        try:
+            from backend.rag.retriever import (
+                PULL_RULES, identify_weak_areas, pull_relevant_chunks,
+            )
+        except Exception:
+            from rag.retriever import (
+                PULL_RULES, identify_weak_areas, pull_relevant_chunks,
+            )
+        chunks = pull_relevant_chunks(metrics_dict, n_results=6)
+        weak = identify_weak_areas(metrics_dict)
+        sources = sorted({f"{PULL_RULES[area][0]}.md" for area in weak if area in PULL_RULES})
+        if chunks and not sources:
+            sources = ["speech_coaching.md"]
+        return chunks, sources
+    except Exception as exc:
+        logger.info(f"RAG retrieval skipped: {exc}")
+        return [], []
+
+
 COACHING_SYSTEM_PROMPT = """
 You are a senior communication coach and public speaking advisor.
 Your job is to analyze structured speech and physical metrics and generate professional, actionable, and objective feedback.
+When coaching knowledge is provided, ground your suggestions in named techniques from it.
 
 CRITICAL ETHICAL GUARDRAILS:
 1. NEVER attempt to infer the speaker's emotional state, confidence level, personality traits, trustworthiness, or mental health.
@@ -42,28 +69,40 @@ class CoachingAgent:
 
     def _generate_gpt_feedback(self, metrics: MetricsBase, transcript: str) -> FeedbackBase:
         metrics_dict = metrics.model_dump()
+        chunks, sources = _retrieve_rag_context(metrics_dict)
+        knowledge_block = ""
+        if chunks:
+            context = "\n\n---\n\n".join(chunks)
+            knowledge_block = f"""
+        COACHING KNOWLEDGE (ground your feedback in this research when relevant):
+        {context}
+        """
         user_message = f"""
         Analyze the following session metrics and transcript.
-        
+        {knowledge_block}
         Metrics:
         {json.dumps(metrics_dict, indent=2)}
-        
+
         Transcript snippet:
         "{transcript[:1500]}"
         """
         data = self.llm.complete_json(
             COACHING_SYSTEM_PROMPT,
             user_message,
-            temperature=0.7,
+            temperature=0.5,
             max_tokens=1200,
         )
-        
+
+        exercises = data.get("exercises", [])
+        if isinstance(exercises, str):
+            exercises = [exercises]
         return FeedbackBase(
-            strengths=data.get("strengths", []),
-            areas_to_improve=data.get("areas_to_improve", []),
-            exercises=data.get("exercises", []),
-            suggestions=data.get("suggestions", []),
-            summary=data.get("summary", "")
+            strengths=data.get("strengths", []) or [],
+            areas_to_improve=data.get("areas_to_improve", []) or [],
+            exercises=exercises or [],
+            suggestions=data.get("suggestions", []) or [],
+            sources=sources,
+            summary=data.get("summary", "") or "",
         )
 
     def _generate_template_feedback(self, metrics: MetricsBase) -> FeedbackBase:

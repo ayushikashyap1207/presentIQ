@@ -12,6 +12,7 @@ from typing import Any, Dict, List, Optional
 from fastapi import FastAPI, Depends, HTTPException, status, UploadFile, File, Form, Header
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -34,6 +35,8 @@ from schemas.roleplay import (
 
 # Auth utilities
 from utils.auth import verify_password, get_password_hash, create_access_token, decode_access_token
+from routers.auth import router as auth_router
+from services.llm import get_llm_client
 from utils.logger import get_logger
 
 # Service and Agent imports
@@ -82,9 +85,16 @@ def _run_lightweight_migrations() -> None:
             if columns and "roleplay" not in columns:
                 conn.execute(text("ALTER TABLE sessions ADD COLUMN roleplay BOOLEAN NOT NULL DEFAULT 0"))
                 altered = True
+            if columns and "question" not in columns:
+                conn.execute(text("ALTER TABLE sessions ADD COLUMN question VARCHAR(1024)"))
+                altered = True
+            feedback_columns = [row[1] for row in conn.execute(text("PRAGMA table_info(feedback)"))]
+            if feedback_columns and "sources" not in feedback_columns:
+                conn.execute(text("ALTER TABLE feedback ADD COLUMN sources JSON"))
+                altered = True
             if altered:
                 conn.commit()
-                logger.info("Applied roleplay columns migration to sessions table.")
+                logger.info("Applied lightweight migration (roleplay / RAG columns).")
     except Exception as exc:  # pragma: no cover - defensive migration
         logger.warning(f"Could not run lightweight migration: {exc}")
 
@@ -107,6 +117,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(auth_router)
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login", auto_error=False)
 
@@ -272,6 +284,7 @@ def export_my_data(
                 "areas_to_improve": sess.feedback.areas_to_improve,
                 "exercises": sess.feedback.exercises,
                 "suggestions": sess.feedback.suggestions,
+                "sources": getattr(sess.feedback, "sources", []) or [],
                 "summary": sess.feedback.summary,
             } if sess.feedback else None,
             "analysis": analysis,
@@ -354,6 +367,7 @@ def _serialize_session(
         "timeline_items": sess.timeline_items,
         "analysis": analysis,
         "comparison": comparison,
+        "sources": (sess.feedback.sources if sess.feedback else []) or [],
         "turns": [roleplay_service.serialize_turn(t) for t in turns],
         "content_scores": [roleplay_service.serialize_content_score(sc) for sc in content_scores],
         "content_summary": content_summary,
@@ -814,3 +828,119 @@ def get_analytics(
         "progress": progress,
         "progress_summary": progress.get("summary"),
     }
+
+
+
+# ----------------- RAG KNOWLEDGE Q&A (optional) -----------------
+
+class AskRequest(BaseModel):
+    question: str
+    metrics: Optional[Dict[str, Any]] = None
+
+
+class AskResponse(BaseModel):
+    answer: str
+    sources: List[str]
+    chunks_used: int
+
+
+def _extract_rag_sources(context: str, metrics: Optional[Dict[str, Any]]) -> List[str]:
+    source_map = {
+        "filler": "filler_words_research",
+        "wpm": "wpm_norms",
+        "words per minute": "wpm_norms",
+        "pitch": "speech_coaching",
+        "volume": "speech_coaching",
+        "breathing": "speech_coaching",
+        "posture": "posture_eye_contact",
+        "eye contact": "posture_eye_contact",
+        "gesture": "body_language",
+        "head": "body_language",
+        "mirror": "body_language",
+    }
+    context_lower = (context or "").lower()
+    found = {source for keyword, source in source_map.items() if keyword in context_lower}
+    return sorted(found) if found else (["speech_coaching"] if context else [])
+
+
+@app.post("/api/v1/ask", response_model=AskResponse)
+def ask_coach(
+    body: AskRequest,
+    current_user: User = Depends(get_current_user),
+):
+    """Free-form coaching Q&A grounded in the local RAG knowledge base.
+
+    If `metrics` are provided, weak areas drive retrieval; otherwise a direct
+    semantic search is used. Without ChromaDB / embedding model availability
+    the endpoint degrades gracefully with an explanatory message.
+    """
+    logger.info(f"[Ask] '{body.question[:60]}' — user {current_user.email}")
+    try:
+        try:
+            from backend.rag.indexer import build_index, get_collection
+            from backend.rag.retriever import pull_relevant_chunks
+        except Exception:
+            from rag.indexer import build_index, get_collection
+            from rag.retriever import pull_relevant_chunks
+
+        # Idempotent: builds the vector store on first use if needed.
+        try:
+            build_index()
+        except Exception as index_exc:
+            logger.warning(f"[Ask] Could not build RAG index: {index_exc}")
+            raise RuntimeError("RAG index unavailable") from index_exc
+
+        if body.metrics:
+            chunks = pull_relevant_chunks(body.metrics, n_results=6)
+        else:
+            collection = get_collection()
+            count = collection.count()
+            if count == 0:
+                chunks = []
+            else:
+                result = collection.query(
+                    query_texts=[body.question],
+                    n_results=min(6, count),
+                    include=["documents"],
+                )
+                chunks = result["documents"][0] if result and result.get("documents") else []
+    except Exception as exc:
+        logger.warning(f"[Ask] RAG retrieval unavailable: {exc}")
+        return AskResponse(
+            answer=(
+                "The coaching knowledge base (RAG) is not available in this environment. "
+                "Install the chromadb / sentence-transformers dependencies and retry, or use the session coach chat."
+            ),
+            sources=[],
+            chunks_used=0,
+        )
+
+    if not chunks:
+        return AskResponse(
+            answer="I don't have specific knowledge on that topic yet. Try asking about filler words, speaking pace, posture, eye contact, or vocal variety.",
+            sources=[],
+            chunks_used=0,
+        )
+
+    context = "\n\n---\n\n".join(chunks)
+    sources_list = _extract_rag_sources(context, body.metrics)
+
+    llm = get_llm_client()
+    if llm.available:
+        try:
+            answer = llm.complete_text(
+                "You are a presentation coach. Answer the question using only the provided knowledge. "
+                "Be specific and practical. Cite technique names and numbers where available.",
+                f"KNOWLEDGE:\n{context}\n\nQUESTION: {body.question}",
+                temperature=0.3,
+                max_tokens=600,
+            )
+            return AskResponse(answer=answer, sources=sources_list, chunks_used=len(chunks))
+        except Exception as exc:
+            logger.error(f"[Ask] LLM call failed: {exc}")
+
+    return AskResponse(
+        answer="(No LLM provider configured — showing retrieved coaching knowledge)\n\n" + context[:800],
+        sources=sources_list,
+        chunks_used=len(chunks),
+    )

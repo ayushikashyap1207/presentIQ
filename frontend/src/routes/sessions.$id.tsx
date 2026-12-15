@@ -4,11 +4,11 @@ import { motion } from "framer-motion";
 import {
   AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, Download, Dumbbell,
   Lightbulb, ListChecks, Loader2, MessageSquare, MessageSquareText, Send, Sparkles,
-  ThumbsUp, TrendingUp, TrendingDown, Minus, Quote,
+  ThumbsUp, TrendingUp, TrendingDown, Minus, Quote, BookOpen,
 } from "lucide-react";
 import type { ChatCitation, ChatMessage as ChatMessageType, Session, Turn } from "@/types";
 import { useSessionStore } from "@/store";
-import { getChatMessages, getSession, sendChatMessage } from "@/lib/api";
+import { askCoach, getChatMessages, getSession, sendChatMessage } from "@/lib/api";
 import { ChartCard } from "@/components/common/chart-card";
 import { MetricRadar, CHART_COLORS } from "@/components/common/charts";
 import { Timeline } from "@/components/common/timeline";
@@ -268,6 +268,7 @@ function SessionDetail() {
               {isRoleplay && <TabsTrigger value="content">Content rubric</TabsTrigger>}
               {hasChat && <TabsTrigger value="chat">Coach chat</TabsTrigger>}
               <TabsTrigger value="feedback">Coaching feedback</TabsTrigger>
+              <TabsTrigger value="knowledge">Knowledge Q&amp;A</TabsTrigger>
               <TabsTrigger value="timeline">Timeline & transcript</TabsTrigger>
             </TabsList>
 
@@ -409,6 +410,10 @@ function SessionDetail() {
                 <ChatPanel sessionId={session.id} />
               </TabsContent>
             )}
+
+            <TabsContent value="knowledge" className="mt-4">
+              <KnowledgePanel session={session} />
+            </TabsContent>
 
             <TabsContent value="feedback" className="mt-4 space-y-4">
               {session.summary && (
@@ -721,6 +726,137 @@ function ChatPanel({ sessionId }: { sessionId: string }) {
         </Button>
       </div>
     </ChartCard>
+  );
+}
+
+const SOURCE_LABELS: Record<string, string> = {
+  filler_words_research: "Filler Words Research",
+  speech_coaching: "Speech Coaching",
+  posture_eye_contact: "Posture & Eye Contact",
+  body_language: "Body Language",
+  wpm_norms: "Speech Rate Norms",
+};
+
+function formatSourceName(raw: string): string {
+  const normalized = raw.replace(/\.md$/i, "");
+  return SOURCE_LABELS[normalized] ?? normalized.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function KnowledgePanel({ session }: { session: Session }) {
+  const [question, setQuestion] = useState("");
+  const [asking, setAsking] = useState(false);
+  const [answer, setAnswer] = useState<string | null>(null);
+  const [answerSources, setAnswerSources] = useState<string[]>([]);
+  const [chunksUsed, setChunksUsed] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const sessionSources = session.sources || [];
+
+  const handleAsk = async () => {
+    if (!question.trim() || asking) return;
+    setAsking(true);
+    setAnswer(null);
+    setError(null);
+    setAnswerSources([]);
+    try {
+      const m = session.metrics;
+      const metricsPayload: Record<string, number> = {};
+      const add = (key: string, value: number | null) => {
+        if (value !== null && value >= 0) metricsPayload[key] = value;
+      };
+      add("eye_contact_percentage", m.eyeContact);
+      add("average_wpm", m.wpm);
+      add("filler_words_count", m.fillerWords);
+      add("pitch_variance", m.pitchVariance);
+      add("volume_consistency", m.volumeConsistency);
+      add("posture_score", m.postureScore);
+      add("head_stability_score", m.headStability);
+      const result = await askCoach(question.trim(), metricsPayload);
+      setAnswer(result.answer);
+      setAnswerSources(result.sources || []);
+      setChunksUsed(result.chunks_used);
+    } catch (e: any) {
+      setError("The knowledge service is currently unavailable. Try again, or use the grounded coach chat on this session.");
+    } finally {
+      setAsking(false);
+    }
+  };
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[1fr_1.6fr]">
+      <ChartCard
+        title={
+          <span className="flex items-center gap-2">
+            <BookOpen className="h-4 w-4 text-primary" /> Knowledge sources
+          </span>
+        }
+        description="RAG research chunks used to ground coaching feedback"
+      >
+        {sessionSources.length > 0 ? (
+          <ul className="space-y-2">
+            {sessionSources.map((source) => (
+              <li key={source} className="flex items-center gap-2 rounded-lg bg-accent/40 px-3 py-2 text-sm">
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full [background-image:var(--gradient-primary)]" />
+                {formatSourceName(source)}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            No retrieved knowledge sources were recorded for this session. Sources appear here when the RAG knowledge base
+            is available and used to generate feedback.
+          </p>
+        )}
+        <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
+          The RAG layer searches curated notes on filler words, pace norms, posture, eye contact and body language.
+          If ChromaDB or an LLM provider is unavailable, the session uses deterministic fallbacks and this stays empty.
+        </p>
+      </ChartCard>
+
+      <ChartCard
+        title="Ask the knowledge base"
+        description="General coaching questions answered from the local RAG knowledge base, not your transcript"
+      >
+        <div className="space-y-2">
+          <Textarea
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            placeholder="e.g. How do I stop saying um? What is a good WPM for interviews?"
+            rows={2}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                handleAsk();
+              }
+            }}
+          />
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] text-muted-foreground">
+              For session-specific questions like “why was my pace bad at 0:25?”, use the grounded coach chat.
+            </p>
+            <Button variant="hero" onClick={handleAsk} disabled={!question.trim() || asking}>
+              {asking ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+              {asking ? "Asking…" : "Ask"}
+            </Button>
+          </div>
+        </div>
+        {error && (
+          <p className="mt-3 rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+            {error}
+          </p>
+        )}
+        {answer && (
+          <div className="mt-4 rounded-xl border bg-background/40 p-4 text-sm leading-relaxed">
+            <p className="whitespace-pre-wrap">{answer}</p>
+            {answerSources.length > 0 && (
+              <p className="mt-3 text-[11px] text-muted-foreground">
+                Sources: {answerSources.map(formatSourceName).join(" · ")}
+                {chunksUsed !== null ? ` · ${chunksUsed} chunks` : ""}
+              </p>
+            )}
+          </div>
+        )}
+      </ChartCard>
+    </div>
   );
 }
 

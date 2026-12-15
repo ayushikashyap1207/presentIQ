@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator
 from typing import Optional
 from datetime import datetime
 
@@ -47,7 +47,29 @@ class UserResponse(UserBase):
 class Token(BaseModel):
     access_token: str
     token_type: str
+    user: Optional[UserResponse] = None
 
 
 class TokenData(BaseModel):
     email: Optional[str] = None
+
+
+# Compatibility schemas for the /api/v1/auth router
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class SignupRequest(BaseModel):
+    full_name: str
+    email: EmailStr
+    password: str = Field(..., min_length=8)
+
+
+UserSchema = UserResponse
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserSchema

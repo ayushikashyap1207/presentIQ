@@ -103,6 +103,35 @@ class LLMClient:
         raise LLMUnavailable(str(last_exc) if last_exc else "LLM call failed")
 
 
+    def complete_text(
+        self,
+        system: str,
+        user: str,
+        temperature: float = 0.3,
+        max_tokens: int = 700,
+        retries: int = 2,
+    ) -> str:
+        if not self.client:
+            raise LLMUnavailable(self.last_error or "No LLM API key is configured.")
+        last_exc: Optional[Exception] = None
+        for attempt in range(retries + 1):
+            try:
+                response = self.client.chat.completions.create(
+                    model=self.model,
+                    messages=[
+                        {"role": "system", "content": system},
+                        {"role": "user", "content": user},
+                    ],
+                    temperature=temperature,
+                    max_tokens=max_tokens,
+                )
+                return (response.choices[0].message.content or "").strip()
+            except Exception as exc:  # pragma: no cover - network/provider
+                last_exc = exc
+                logger.warning(f"LLM text call failed (attempt {attempt + 1}): {exc}")
+        raise LLMUnavailable(str(last_exc) if last_exc else "LLM call failed")
+
+
 @lru_cache(maxsize=1)
 def get_llm_client() -> LLMClient:
     return LLMClient()

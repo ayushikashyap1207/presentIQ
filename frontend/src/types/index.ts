@@ -200,6 +200,7 @@ export interface Session {
   exercises: string[];
   summary?: string | null;
   transcript?: string | null;
+  sources?: string[];
   timeline: TimelineEvent[];
   analysis?: SessionAnalysis;
   comparison?: SessionComparison | null;

@@ -99,6 +99,7 @@ class SessionRepository:
         feedback_db.areas_to_improve = feedback_in.areas_to_improve
         feedback_db.exercises = feedback_in.exercises
         feedback_db.suggestions = feedback_in.suggestions
+        feedback_db.sources = getattr(feedback_in, "sources", None) or []
         feedback_db.summary = feedback_in.summary
         
         db.commit()

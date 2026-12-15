@@ -285,6 +285,7 @@ export function mapBackendSessionToFrontend(s: any): Session {
     exercises: s.feedback?.exercises ?? [],
     summary: s.feedback?.summary ?? null,
     transcript: s.transcript_text ?? null,
+    sources: Array.isArray(s.sources) ? s.sources : [],
     timeline,
     analysis,
     comparison: comparison ?? null,
@@ -421,5 +422,24 @@ export async function sendChatMessage(sessionId: string, message: string): Promi
   return request<ChatAnswer>(`/session/${sessionId}/chat`, {
     method: "POST",
     body: JSON.stringify({ message }),
+  });
+}
+
+
+// -------------------- RAG KNOWLEDGE Q&A --------------------
+
+export interface KnowledgeAnswer {
+  answer: string;
+  sources: string[];
+  chunks_used: number;
+}
+
+export async function askCoach(
+  question: string,
+  metrics?: Record<string, number>,
+): Promise<KnowledgeAnswer> {
+  return request<KnowledgeAnswer>("/api/v1/ask", {
+    method: "POST",
+    body: JSON.stringify({ question, metrics }),
   });
 }

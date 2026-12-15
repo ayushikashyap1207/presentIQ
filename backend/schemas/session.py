@@ -24,6 +24,7 @@ class SessionResponse(SessionBase):
     persona_id: Optional[str] = None
     persona_name: Optional[str] = None
     roleplay: bool = False
+    sources: List[str] = []
     status: str
     transcript_text: Optional[str] = None
     created_at: datetime

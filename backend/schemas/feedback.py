@@ -7,6 +7,7 @@ class FeedbackBase(BaseModel):
     areas_to_improve: List[str] = Field(default_factory=list)
     exercises: List[str] = Field(default_factory=list)
     suggestions: List[str] = Field(default_factory=list)
+    sources: List[str] = Field(default_factory=list)
     summary: Optional[str] = None
 
 class FeedbackCreate(FeedbackBase):

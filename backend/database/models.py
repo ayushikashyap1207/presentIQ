@@ -39,6 +39,7 @@ class Session(Base):
     audio_file_path = Column(String(1024), nullable=True)
     duration_seconds = Column(Integer, default=0)
     transcript_text = Column(String, nullable=True)
+    question = Column(String(1024), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
@@ -86,6 +87,7 @@ class Feedback(Base):
     areas_to_improve = Column(JSON, default=list)  # JSON list of strings
     exercises = Column(JSON, default=list)  # JSON list of strings
     suggestions = Column(JSON, default=list)  # JSON list of strings
+    sources = Column(JSON, default=list)  # RAG knowledge source filenames used
     summary = Column(String, nullable=True)
     
     created_at = Column(DateTime, default=datetime.utcnow)

@@ -34,6 +34,21 @@ AI roleplay practice for workplace communication. Hold a turn-by-turn conversati
 - bcrypt password hashes, upload type/size validation, data export, and password-confirmed account deletion.
 - Raw camera frames are not uploaded. Audio is uploaded to your own backend for transcription; when an LLM provider is configured, transcripts are sent to that provider for scoring/chat.
 
+## Tech stack
+
+| Layer | What is used |
+|---|---|
+| **Frontend** | React 19, TypeScript, TanStack Start/Router/Query, Vite 7, Tailwind CSS 4, Radix/shadcn-style UI components, Framer Motion, Recharts, Zustand, Lucide icons |
+| **Backend** | Python, FastAPI, Pydantic v2, SQLAlchemy 2 (SQLite by default, configurable via `DATABASE_URL`), Uvicorn, JWT (`python-jose`), bcrypt, python-multipart |
+| **Speech & audio** | faster-whisper (word-level timestamps), librosa (pitch/volume), NumPy, SoundFile; browser Web Audio / MediaRecorder + WAV encoding |
+| **On-device vision** | MediaPipe Tasks Vision (FaceLandmarker + PoseLandmarker) in the browser, WASM runtime served locally; derived scores only sent to the API |
+| **LLM agents** | Provider-agnostic `LLMClient` supporting Groq (Llama 3.1) and OpenAI; deterministic rule fallbacks for dialogue, rubric judge and coaching |
+| **RAG (optional)** | ChromaDB persistent vector store, sentence-transformers `all-MiniLM-L6-v2` embeddings, MMR retrieval, curated coaching knowledge notes, `/api/v1/ask` |
+| **Training (optional)** | HuggingFace Transformers, PEFT/LoRA, TRL SFTTrainer, Datasets scripts in `backend/training/` (not run on the live request path) |
+| **Auth & safety** | JWT-protected API, bcrypt password hashes, per-user ownership checks (404 across users), upload validation, data export, password-confirmed account deletion |
+| **Testing & evals** | pytest (9 integration tests), TypeScript `tsc`, Vite build, custom `evals/` harness (50 guardrail prompts, 20-answer judge comparison, groundedness, latency) |
+| **Deployment** | Currently local dev (`uvicorn` + Vite); Docker/CI/live deploy are next |
+
 ## Architecture
 
 ```text
@@ -151,4 +166,6 @@ A fallback baseline was recorded in [`evals/results/fallback-baseline/report.md`
 - Guardrails currently combine prompt instructions, schema validation, quote validation and rule fallbacks; they have not yet been measured on the adversarial set.
 - Alembic should replace the lightweight SQLite column migration before deploying multiple database revisions.
 - Voice replies use browser `speechSynthesis`; mic auto-start after TTS is intentionally **not** automatic, because browser user-gesture policies make it unreliable. The roleplay UI supports recorded or typed answers.
-- RAG over STAR guides and cross-session memory are not implemented.
+- RAG is implemented as an optional knowledge base (filler words, pace norms, posture, eye contact, speech coaching, body language) with `/api/v1/ask` and optional retrieval inside coaching; it is not a STAR-guide/RAG rubric system, and it requires the ChromaDB/sentence-transformers dependencies and first-run embedding model. If unavailable, `/api/v1/ask` returns an explanatory message and sessions use deterministic fallbacks.
+- `backend/training/` contains optional LoRA/fine-tuning scripts, but no fine-tuned model was trained or measured for this build. Cross-session memory is not implemented.
+- `backend/main.py` also keeps compatibility routes under `/api/v1/auth` alongside the primary `/auth/*` endpoints; `/api/v1/ask` preserves the earlier knowledge-base Q&A endpoint.

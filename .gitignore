@@ -1,15 +1,53 @@
-node_modules/
-backend/venv/
-.env
+# Python
 __pycache__/
 *.pyc
+*.pyo
+.venv/
+backend/venv/
+venv/
+env/
+*.egg-info/
 dist/
+.pytest_cache/
+
+# Node
+node_modules/
+.next/
+out/
 build/
-# Local runtime data (private user data — never commit)
+frontend/dist/
+frontend/.output/
+frontend/.tanstack/
+
+# Environment
+.env
+.env.local
+.env.production
+*.env
+
+# DB / local runtime data (private user data — never commit)
+*.db
 backend/*.db
 backend/test.db
 backend/uploads/
 backend/.pytest_cache/
-frontend/dist/
-frontend/.output/
-frontend/.tanstack/
+*.sqlite
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# RAG vector store (auto-generated, do not commit)
+backend/rag/vector_store/
+
+# Training pipeline (data and model weights, do not commit)
+backend/training/data/
+backend/training/checkpoints/
+
+# Root-level uploads created when running backend from repo root
+uploads/
