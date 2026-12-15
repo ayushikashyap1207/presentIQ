@@ -201,10 +201,10 @@ export function ComparisonRadar({
 }
 
 export const CHART_COLORS = {
-  primary: "oklch(0.66 0.21 285)",
-  violet: "oklch(0.7 0.2 305)",
-  indigo: "oklch(0.66 0.2 265)",
-  cyan: "oklch(0.72 0.16 210)",
-  success: "oklch(0.74 0.17 155)",
-  warning: "oklch(0.8 0.16 80)",
+  primary: "oklch(0.74 0.185 52)",
+  violet: "oklch(0.82 0.17 78)",
+  indigo: "oklch(0.64 0.17 40)",
+  cyan: "oklch(0.72 0.015 75)",
+  success: "oklch(0.74 0.15 150)",
+  warning: "oklch(0.82 0.17 80)",
 };
