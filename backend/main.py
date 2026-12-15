@@ -56,7 +56,7 @@ import services.roleplay as roleplay_service
 logger = get_logger(__name__)
 
 # Ensure directories exist
-UPLOAD_DIR = "uploads"
+UPLOAD_DIR = os.getenv("UPLOAD_DIR", "uploads")
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 # Initialize database tables

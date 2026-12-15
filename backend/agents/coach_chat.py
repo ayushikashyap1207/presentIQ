@@ -101,10 +101,51 @@ def _fallback_answer(
     content_scores: List[Any],
     analysis: Dict[str, Any],
     timeline_items: List[Any],
+    progress: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     low = message.lower()
     timestamp = _find_timestamp(message)
     user_turns = [t for t in turns if getattr(t, "role", "") == "user"]
+
+    # Cross-session memory: recurring weaknesses / strengths across past sessions.
+    if any(phrase in low for phrase in (
+        "recurring", "across sessions", "across my sessions", "pattern",
+        "keeps coming", "keep coming", "always", "over time", "past sessions",
+        "consistently", "history",
+    )):
+        recurring = (progress or {}).get("recurring_gaps") or []
+        strengths = (progress or {}).get("strengths") or []
+        overall = (progress or {}).get("overall") or {}
+        if recurring:
+            top = recurring[0]
+            answer = (
+                f"Across your recent sessions, the weakness that keeps recurring is {top.get('label')} "
+                f"(flagged in {top.get('count')} of your last {top.get('sessions_considered')} analysed sessions, "
+                f"latest score {round(float(top.get('latest_score', 0)))}/100). "
+            )
+            if top.get("fix"):
+                answer += f"Recurring adjustment: {top['fix']} "
+            if top.get("drill"):
+                answer += f"Drill to repeat: {top['drill']} "
+            if strengths:
+                answer += f"Your most consistent strength is {strengths[0].get('label')}."
+            # Cite the latest answer so the claim stays traceable to the transcript.
+            citation = _citation(user_turns[-1])
+            return {
+                "answer": answer.strip(),
+                "citations": [citation] if citation else [],
+                "model": "rule-fallback",
+            }
+        if overall.get("latest") is not None and len(user_turns) > 0:
+            citation = _citation(user_turns[-1])
+            return {
+                "answer": (
+                    f"Not enough analysed sessions yet to identify a recurring cross-session gap. "
+                    f"Latest overall delivery score is {overall.get('latest')}/100."
+                ),
+                "citations": [citation] if citation else [],
+                "model": "rule-fallback",
+            }
 
     if not user_turns:
         return {
@@ -237,10 +278,11 @@ def answer_question(
     timeline_items: List[Any],
     message: str,
     chat_history: List[Any],
+    progress: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     llm = get_llm_client()
     if not llm.available:
-        return _fallback_answer(message, turns, content_scores, analysis, timeline_items)
+        return _fallback_answer(message, turns, content_scores, analysis, timeline_items, progress)
 
     context_turns = []
     for t in turns:
@@ -291,10 +333,17 @@ def answer_question(
             {"role": m.role, "content": m.content[:800]}
             for m in chat_history[-8:]
         ],
+        "cross_session_memory": {
+            "summary": (progress or {}).get("summary"),
+            "overall": (progress or {}).get("overall"),
+            "recurring_gaps": (progress or {}).get("recurring_gaps", [])[:5],
+            "consistent_strengths": (progress or {}).get("strengths", [])[:5],
+        },
     }
     system = """You are PresentIQ Coach, a grounded communication coach.
 Answer ONLY from the supplied session data. Cite the turns you rely on.
 Never claim the user's emotions, personality, confidence or mental state.
+Use cross_session_memory when the question is about recurring weaknesses, patterns or progress across sessions.
 Never invent timestamps, quotes or scores. If the data does not answer the question,
 say what is missing instead of guessing.
 Return JSON only:
@@ -344,4 +393,4 @@ Return JSON only."""
     except (LLMUnavailable, Exception) as exc:
         logger.warning(f"Coach chat fell back to rules: {exc}")
 
-    return _fallback_answer(message, turns, content_scores, analysis, timeline_items)
+    return _fallback_answer(message, turns, content_scores, analysis, timeline_items, progress)

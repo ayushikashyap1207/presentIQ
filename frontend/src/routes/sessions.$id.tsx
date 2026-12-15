@@ -649,6 +649,7 @@ function ChatPanel({ sessionId }: { sessionId: string }) {
 
   const suggestions = [
     "How was my structure across the answers?",
+    "What weakness keeps recurring across sessions?",
     "Quote my strongest evidence.",
     "What should I improve in my next attempt?",
   ];

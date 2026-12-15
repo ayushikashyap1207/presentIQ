@@ -1,0 +1,12 @@
+node_modules/
+dist/
+dist-ssr/
+.output/
+.tanstack/
+.nitro/
+.vinxi/
+.wrangler/
+*.log
+.env
+.env.*
+.DS_Store

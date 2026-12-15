@@ -1,0 +1,21 @@
+# Core runtime dependencies for the API, roleplay, scoring and coach chat.
+# Full requirements.txt also includes optional RAG (chromadb / sentence-transformers)
+# and fine-tuning (datasets / peft / trl / bitsandbytes) dependencies.
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+pydantic==2.8.2
+pydantic-settings==2.4.0
+sqlalchemy==2.0.35
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+bcrypt>=4.0.0
+email-validator>=2.0.0
+python-multipart==0.0.12
+faster-whisper==1.0.3
+librosa==0.10.2
+openai==1.51.0
+numpy==1.26.4
+soundfile==0.12.1
+httpx==0.27.2
+python-dotenv==1.0.1
+pytest==8.3.3

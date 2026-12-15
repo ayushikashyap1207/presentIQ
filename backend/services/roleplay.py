@@ -13,7 +13,7 @@ from agents.dialogue import closing_message, generate_next_question
 from agents.fusion import MetricFusionAgent
 from database.models import ChatMessage, ContentScore, Session as SessionModel, Turn
 from schemas.metrics import MetricsBase
-from services.analysis import analyze_session
+from services.analysis import analyze_session, build_progress_report
 from services.signal_processing import SignalProcessingService
 from services.speech_metrics import SpeechMetricsService
 from services.timeline_builder import TimelineBuilderService
@@ -22,7 +22,7 @@ from utils.logger import get_logger
 
 logger = get_logger(__name__)
 
-UPLOAD_DIR = "uploads"
+UPLOAD_DIR = os.getenv("UPLOAD_DIR", "uploads")
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 ALLOWED_AUDIO_EXTENSIONS = {".wav", ".webm", ".mp3", ".m4a", ".ogg", ".mp4", ".aac", ".flac"}
 MAX_UPLOAD_BYTES = 60 * 1024 * 1024
@@ -457,6 +457,12 @@ def build_chat_response(
     scores = list_content_scores(db, session.id)
     history = list_chat_messages(db, session.id)
     analysis = analyze_session(session)
+    try:
+        from repositories.session import SessionRepository
+        user_sessions = SessionRepository.list_by_user(db, session.user_id)
+        progress = build_progress_report(user_sessions)
+    except Exception:
+        progress = None
     result = answer_question(
         session=session,
         turns=turns,
@@ -465,6 +471,7 @@ def build_chat_response(
         timeline_items=session.timeline_items,
         message=message,
         chat_history=history,
+        progress=progress,
     )
     # Persist the exchange so follow-up questions have conversational context.
     db.add(ChatMessage(session_id=session.id, role="user", content=message, citations=[]))

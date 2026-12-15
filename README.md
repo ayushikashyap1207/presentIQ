@@ -26,7 +26,7 @@ AI roleplay practice for workplace communication. Hold a turn-by-turn conversati
 - `POST /session/{id}/chat` with `{ "message": "Why was my pace bad at 0:25?" }`.
 - Context includes turns, word timestamps, metrics, delivery gaps, rubric scores and timeline events.
 - Responses include citations with turn index, absolute start/end time and a verbatim quote. Invalid LLM citations are rejected; without evidence the coach says so instead of guessing.
-- Chat history is stored per session.
+- Chat history is stored per session; coach chat also receives cross-session progress context (recurring gaps and consistent strengths).
 
 ### Accounts and privacy
 - JWT auth required on every data endpoint; no demo-user fallback.
@@ -124,6 +124,28 @@ python3 -m pytest -q
 
 Current tests cover auth enforcement, cross-user isolation, account deletion, the original solo-session pipeline, roleplay turn progression, content-score evidence, automatic completion, and grounded chat citations.
 
+## Docker and CI
+
+Run the whole stack with Docker Compose:
+
+```bash
+docker compose up --build
+```
+
+- Frontend: http://localhost:3000
+- Backend API + docs: http://localhost:8000/docs
+- SQLite DB, uploads, and caches persist in the `presentiq_data` volume.
+- Pass `GROQ_API_KEY` / `OPENAI_API_KEY` as environment variables to enable the LLM agents:
+  ```bash
+  GROQ_API_KEY=... LLM_PROVIDER=groq docker compose up --build
+  ```
+- The Docker image installs `backend/requirements-prod.txt` (API, speech, roleplay, scoring). Optional RAG and training dependencies remain in `backend/requirements.txt`.
+
+GitHub Actions (`.github/workflows/ci.yml`) runs:
+1. Backend pytest suite
+2. Frontend TypeScript check + production build
+3. Fallback evaluation suite and uploads the report artifact
+
 ## API overview
 
 | Method | Path | Purpose |
@@ -137,6 +159,8 @@ Current tests cover auth enforcement, cross-user isolation, account deletion, th
 | `POST` | `/session/{id}/complete` | End early / finalize assessment |
 | `POST` | `/session/{id}/chat` | Grounded coach answer with citations |
 | `GET` | `/session/{id}/chat` | Chat history |
+| `POST` | `/api/v1/ask` | Optional RAG knowledge-base Q&A |
+| `API` | `/api/v1/auth/*` | Compatibility signup/login/logout routes |
 | `GET` | `/analytics` | Delivery progress + recurring gaps |
 | `GET` | `/auth/export` | Download account data |
 
@@ -147,6 +171,9 @@ The harness lives in [`evals/`](evals/README.md):
 ```bash
 # Deterministic fallback baseline (no API key)
 python -m evals.run --suite all --provider fallback
+
+# Create a browser label sheet for the 20 human ratings
+python evals/make_label_sheet.py     # opens evals/label_sheet.html in a browser
 
 # LLM run (set GROQ_API_KEY or OPENAI_API_KEY first)
 python -m evals.run --suite all --provider configured --labels evals/human_labels.json

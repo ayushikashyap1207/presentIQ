@@ -69,10 +69,26 @@ function RoleplayPage() {
   const [textAnswer, setTextAnswer] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [ttsEnabled, setTtsEnabled] = useState(true);
+  const [handsFree, setHandsFree] = useState(false);
   const [speaking, setSpeaking] = useState(false);
 
   const turnStartRef = useRef(0);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const handsFreeRef = useRef(false);
+  const ttsEnabledRef = useRef(true);
+  const autoStartPendingRef = useRef(false);
+  const phaseRef = useRef<Phase>("idle");
+  const completedRef = useRef(false);
+  const startAnswerRef = useRef<() => void>(() => {});
+
+  handsFreeRef.current = handsFree;
+  ttsEnabledRef.current = ttsEnabled;
+  phaseRef.current = phase;
+  completedRef.current = completed;
+
+  useEffect(() => {
+    if (!handsFree || !ttsEnabled) autoStartPendingRef.current = false;
+  }, [handsFree, ttsEnabled]);
 
   const loadPersonas = async () => {
     setLoadingPersonas(true);
@@ -110,15 +126,38 @@ function RoleplayPage() {
     };
   }, []);
 
-  const speak = (text: string) => {
-    if (!ttsEnabled || typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  const speak = (text: string, allowAutoListen = true) => {
+    if (
+      !ttsEnabledRef.current ||
+      typeof window === "undefined" ||
+      !("speechSynthesis" in window)
+    ) {
+      return;
+    }
     window.speechSynthesis.cancel();
+    autoStartPendingRef.current = allowAutoListen && handsFreeRef.current;
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.rate = 1;
     utterance.pitch = 1;
     utterance.onstart = () => setSpeaking(true);
-    utterance.onend = () => setSpeaking(false);
-    utterance.onerror = () => setSpeaking(false);
+    const finish = () => {
+      setSpeaking(false);
+      if (autoStartPendingRef.current) {
+        autoStartPendingRef.current = false;
+        // Give React a tick to settle state, then auto-start the mic. Browsers
+        // that block this simply show the normal "Record answer" button/error.
+        window.setTimeout(() => {
+          if (phaseRef.current === "idle" && !completedRef.current) {
+            startAnswerRef.current();
+          }
+        }, 350);
+      }
+    };
+    utterance.onend = finish;
+    utterance.onerror = () => {
+      autoStartPendingRef.current = false;
+      setSpeaking(false);
+    };
     window.speechSynthesis.speak(utterance);
   };
 
@@ -170,7 +209,7 @@ function RoleplayPage() {
     setElapsed(0);
     setShowTextInput(false);
     setTextAnswer("");
-    if (result.nextTurn?.text) speak(result.nextTurn.text);
+    if (result.nextTurn?.text) speak(result.nextTurn.text, !result.isComplete);
     if (result.isComplete) {
       refreshSessions();
     }
@@ -195,6 +234,8 @@ function RoleplayPage() {
       setPhase("idle");
     }
   };
+
+  startAnswerRef.current = startAnswer;
 
   const stopAndSubmit = async () => {
     if (!sessionId || phase !== "recording") return;
@@ -401,6 +442,14 @@ function RoleplayPage() {
           >
             {ttsEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
             Voice replies {ttsEnabled ? "on" : "off"}
+          </Button>
+          <Button
+            variant={handsFree ? "hero" : "glass"}
+            size="sm"
+            onClick={() => setHandsFree((v) => !v)}
+            title="Automatically start recording after the persona finishes speaking (browser permission may be required)"
+          >
+            {handsFree ? "Hands-free on" : "Hands-free off"}
           </Button>
           {!completed && (
             <Button variant="ghost" size="sm" onClick={endEarly} disabled={phase === "processing" || userTurns === 0}>
@@ -624,6 +673,11 @@ function RoleplayPage() {
               <li>The answer is transcribed, rubric-scored and used for the next question.</li>
               <li>After the final turn, content and delivery are combined into one report.</li>
             </ol>
+            {handsFree && ttsEnabled && (
+              <p className="mt-2 text-[10px] text-muted-foreground">
+                Hands-free is on: recording starts after the persona finishes speaking. If your browser blocks auto-start, press Record answer.
+              </p>
+            )}
             {speaking && <p className="mt-2 text-primary">Speaking…</p>}
           </div>
 

@@ -1,0 +1,12 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.db
+*.db-*
+uploads/
+training/
+rag/vector_store/
+.env
+.env.*

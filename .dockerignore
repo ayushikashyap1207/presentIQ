@@ -1,0 +1,17 @@
+.git/
+.github/
+node_modules/
+**/node_modules/
+**/dist/
+**/.output/
+**/.tanstack/
+**/.venv/
+**/__pycache__/
+**/*.pyc
+**/*.db
+**/uploads/
+backend/rag/vector_store/
+backend/training/data/
+backend/training/checkpoints/
+.env
+**/.env
