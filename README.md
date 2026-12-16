@@ -146,6 +146,35 @@ GitHub Actions (`.github/workflows/ci.yml`) runs:
 2. Frontend TypeScript check + production build
 3. Fallback evaluation suite and uploads the report artifact
 
+## Deploy on Render (free blueprint)
+
+The repository includes a root `render.yaml` Blueprint with two free Docker web services:
+
+- `presentiq-web` — frontend
+- `presentiq-api` — backend
+
+### One-time setup
+
+1. Push this repository to GitHub.
+2. Go to Render Dashboard → **New** → **Blueprint**.
+3. Connect the repo; Render reads `render.yaml` and creates both services.
+4. After creation, add your LLM key to the backend service:
+   - `GROQ_API_KEY` = your Groq key (optional; without it the app uses rule fallbacks)
+5. Confirm the service URLs match:
+   - Frontend env `VITE_API_URL` should equal the actual backend URL, e.g. `https://presentiq-api.onrender.com`
+   - Backend env `CORS_ORIGINS` should equal the actual frontend URL, e.g. `https://presentiq-web.onrender.com`
+   - If Render appends a suffix to your service names, update both env vars in the Render dashboard. The frontend reads `VITE_API_URL` at runtime from `/config.js`, so no rebuild is required.
+6. Open the frontend URL and register an account.
+
+### Free-tier notes
+
+- Free Render web services sleep after inactivity; the first request can take some seconds.
+- Free services have **ephemeral storage**. SQLite data and uploaded audio can reset on restart or deploy.
+- For a demo this is fine; for persistent user accounts use a free Postgres database (e.g. Neon/Supabase) by setting `DATABASE_URL=postgresql://...` and adding `psycopg2-binary` to `backend/requirements-prod.txt`.
+- For persistent audio files, add object storage later.
+- Free instances have 512 MB RAM; `faster-whisper` + `librosa` can be tight. Without an LLM key the deterministic fallbacks still work.
+- Render passes a `PORT` env var; both Dockerfiles bind to it automatically.
+
 ## API overview
 
 | Method | Path | Purpose |

@@ -15,9 +15,28 @@ import type {
   TurnSubmitResult,
 } from "@/types";
 
-export const API_BASE_URL =
-  (typeof import.meta !== "undefined" && (import.meta as any).env?.VITE_API_URL) ||
-  "http://localhost:8000";
+declare global {
+  interface Window {
+    __PRESENTIQ_CONFIG__?: {
+      apiUrl?: string;
+    };
+  }
+}
+
+function resolveApiBaseUrl(): string {
+  if (typeof window !== "undefined") {
+    const runtimeUrl = window.__PRESENTIQ_CONFIG__?.apiUrl;
+    if (runtimeUrl && typeof runtimeUrl === "string") {
+      return runtimeUrl.replace(/\/+$/, "");
+    }
+  }
+  return (
+    (typeof import.meta !== "undefined" && (import.meta as any).env?.VITE_API_URL) ||
+    "http://localhost:8000"
+  );
+}
+
+export const API_BASE_URL = resolveApiBaseUrl();
 
 const TOKEN_KEY = "presentiq.token";
 

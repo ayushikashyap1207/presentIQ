@@ -107,6 +107,7 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className="dark">
       <head>
+        <script src="/config.js" />
         <HeadContent />
       </head>
       <body style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}>
